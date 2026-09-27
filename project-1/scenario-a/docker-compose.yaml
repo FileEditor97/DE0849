@@ -1,0 +1,38 @@
+# Project 1 - Scenario A - simple networking
+name: first-scenario-a
+
+services:
+  nginx:
+    image: nginx:1.31-alpine
+    container_name: first-scenario-a-nginx
+    restart: unless-stopped
+    networks:
+      dn-net:
+        ipv4_address: 10.0.4.10
+    ports:
+      - "80:80"
+
+  iperf3:
+    image: networkstatic/iperf3:latest
+    container_name: first-scenario-a-iperf3
+    restart: unless-stopped
+    command: ["-s"]
+    networks:
+      dn-net:
+        ipv4_address: 10.0.4.20
+    ports:
+      - "5201:5201/tcp"
+      - "5201:5201/udp"
+
+networks:
+  dn-net:
+    # Docker bridge network
+    name: dn-net
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.name: br-dn # Bridge name
+      com.docker.network.bridge.gateway_mode_ipv4: routed # Disable NAT, route directly
+    ipam:
+      config:
+        - subnet: 10.0.4.0/24
+          gateway: 10.0.4.1
