@@ -66,8 +66,11 @@ else
   echo "  WARNING: DOCKER-USER chain not found. Start Docker + compose stack, then re-run."
 fi
 
-echo "[6/6] Disable veth offloads (cleaner packet captures; document this choice)"
+echo "[6/6] Disable veth offloads (cleaner packet captures)"
 off() { "$@" tso off gso off gro off >/dev/null 2>&1 || true; }
+# tso - TCP segmentation offload
+# gso - generic segmentation offload
+# gro - generic receive offload
 off nsx ue     ethtool -K ue-eth0
 off nsx access ethtool -K acc-ue
 off nsx access ethtool -K acc-core

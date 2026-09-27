@@ -20,7 +20,7 @@ sudo scripts/verify.sh
 - ue - UE/Client
 - access - Access Router
 - core - Core/Gateway
-- host - Data network / Host (Docker)
+- (Docker) host - Data network / Host
 
 ### Forwarding enabled
 - access (down to UE and up to Core)
