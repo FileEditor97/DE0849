@@ -52,6 +52,7 @@ nsx core   ip route add 10.0.1.0/24 via 10.0.2.1
 nsx core   ip route add default via 10.0.3.2
 ip route add 10.0.1.0/24 via 10.0.3.1
 ip route add 10.0.2.0/24 via 10.0.3.1
+nsx ue     sysctl -qw net.ipv4.ip_forward=0
 nsx access sysctl -qw net.ipv4.ip_forward=1
 nsx core   sysctl -qw net.ipv4.ip_forward=1
 sysctl -qw net.ipv4.ip_forward=1
