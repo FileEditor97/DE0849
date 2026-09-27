@@ -29,7 +29,6 @@ sec "Host integration boundary"
 run ip -br addr show host-core
 run ip -br addr show br-dn
 run ip route
-run iptables -nvL DOCKER-USER
 
 sec "Docker services"
 run docker ps --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}'
@@ -52,6 +51,9 @@ run ip netns exec ue curl -sS -o /dev/null -w \
   http://10.0.4.10/
 run ip netns exec ue iperf3 -c 10.0.4.20 -t 3
 run ip netns exec ue iperf3 -c 10.0.4.20 -u -b 10M -t 3
+
+sec "Docker routing stats"
+run iptables -nvL DOCKER-USER
 
 sec "Server-side proof (client IP should be 10.0.1.10, i.e. no NAT)"
 run docker logs --tail 3 first-scenario-a-nginx
