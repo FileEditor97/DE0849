@@ -37,7 +37,7 @@ run docker network inspect dn-net --format \
   'subnet={{range .IPAM.Config}}{{.Subnet}} gw={{.Gateway}}{{end}} opts={{json .Options}}{{"\n"}}{{range .Containers}}{{.Name}} {{.IPv4Address}}{{"\n"}}{{end}}'
 
 sec "Listening sockets inside containers"
-for c in scenario-a-nginx scenario-a-iperf3; do
+for c in first-scenario-a-nginx first-scenario-a-iperf3; do
   pid=$(docker inspect -f '{{.State.Pid}}' "$c")
   echo "# $c (pid $pid)"
   run nsenter -t "$pid" -n ss -ltn
@@ -54,6 +54,6 @@ run ip netns exec ue iperf3 -c 10.0.4.20 -t 3
 run ip netns exec ue iperf3 -c 10.0.4.20 -u -b 10M -t 3
 
 sec "Server-side proof (client IP should be 10.0.1.10, i.e. no NAT)"
-run docker logs --tail 3 scenario-a-nginx
+run docker logs --tail 3 first-scenario-a-nginx
 
 echo "Saved to $OUT"
