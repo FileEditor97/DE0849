@@ -1,10 +1,10 @@
 ## Run order
-
+```
 docker compose -f docker/compose.yaml up -d   # or deployed by container manager
 chmod +x scripts/*.sh
 sudo scripts/setup.sh
 sudo scripts/verify.sh
-
+```
 ## Networking
 
 ### Links
