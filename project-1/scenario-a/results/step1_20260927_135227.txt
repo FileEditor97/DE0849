@@ -1,0 +1,171 @@
+==================== System ====================
+$ uname -r
+6.12.107+deb13-cloud-amd64
+
+$ docker version --format Docker server {{.Server.Version}}
+Docker server 29.8.1
+
+
+==================== Namespaces ====================
+$ ip netns list
+core (id: 3)
+access (id: 2)
+ue (id: 1)
+
+
+==================== Namespace: ue ====================
+$ ip netns exec ue ip -br addr
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+ue-eth0@if21     UP             10.0.1.10/24 fe80::4067:63ff:fed8:45df/64
+
+$ ip netns exec ue ip route
+default via 10.0.1.1 dev ue-eth0
+10.0.1.0/24 dev ue-eth0 proto kernel scope link src 10.0.1.10
+
+$ ip netns exec ue sysctl net.ipv4.ip_forward
+net.ipv4.ip_forward = 0
+
+
+==================== Namespace: access ====================
+$ ip netns exec access ip -br addr
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+acc-ue@if22      UP             10.0.1.1/24 fe80::81b:9fff:fe90:be6/64
+acc-core@if23    UP             10.0.2.1/24 fe80::a052:37ff:fe26:e9f8/64
+
+$ ip netns exec access ip route
+default via 10.0.2.2 dev acc-core
+10.0.1.0/24 dev acc-ue proto kernel scope link src 10.0.1.1
+10.0.2.0/24 dev acc-core proto kernel scope link src 10.0.2.1
+
+$ ip netns exec access sysctl net.ipv4.ip_forward
+net.ipv4.ip_forward = 1
+
+
+==================== Namespace: core ====================
+$ ip netns exec core ip -br addr
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+core-acc@if24    UP             10.0.2.2/24 fe80::1826:91ff:fe76:afcc/64
+core-host@if25   UP             10.0.3.1/24 fe80::7c2b:3cff:fe9e:75b7/64
+
+$ ip netns exec core ip route
+default via 10.0.3.2 dev core-host
+10.0.1.0/24 via 10.0.2.1 dev core-acc
+10.0.2.0/24 dev core-acc proto kernel scope link src 10.0.2.2
+10.0.3.0/24 dev core-host proto kernel scope link src 10.0.3.1
+
+$ ip netns exec core sysctl net.ipv4.ip_forward
+net.ipv4.ip_forward = 1
+
+
+==================== Host integration boundary ====================
+$ ip -br addr show host-core
+host-core@if26   UP             10.0.3.2/24 fe80::fc20:aeff:fe8c:4bf/64
+
+$ ip -br addr show br-dn
+br-dn            UP             10.0.4.1/24 fe80::f027:94ff:feb4:9c97/64
+
+$ ip route
+default via 10.2.0.2 dev eth0 proto dhcp src 10.2.0.12 metric 100
+10.0.1.0/24 via 10.0.3.1 dev host-core
+10.0.2.0/24 via 10.0.3.1 dev host-core
+10.0.3.0/24 dev host-core proto kernel scope link src 10.0.3.2
+10.0.4.0/24 dev br-dn proto kernel scope link src 10.0.4.1
+10.2.0.0/24 dev eth0 proto kernel scope link src 10.2.0.12 metric 100
+10.2.0.2 dev eth0 proto dhcp scope link src 10.2.0.12 metric 100
+172.17.0.0/16 dev docker0 proto kernel scope link src 172.17.0.1 linkdown
+
+
+==================== Docker services ====================
+$ docker ps --format table {{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}
+NAMES                     IMAGE                         STATUS       PORTS
+first-scenario-a-iperf3   networkstatic/iperf3:latest   Up 2 hours   [::]:5201->5201/tcp, [::]:5201->5201/udp
+first-scenario-a-nginx    nginx:1.31-alpine             Up 2 hours   [::]:80->80/tcp
+
+$ docker network inspect dn-net --format subnet={{range .IPAM.Config}}{{.Subnet}} gw={{.Gateway}}{{end}} opts={{json .Options}}{{"\n"}}{{range .Containers}}{{.Name}} {{.IPv4Address}}{{"\n"}}{{end}}
+subnet=10.0.4.0/24 gw=10.0.4.1 opts={"com.docker.network.bridge.gateway_mode_ipv4":"routed","com.docker.network.bridge.name":"br-dn"}
+first-scenario-a-iperf3 10.0.4.20/24
+first-scenario-a-nginx 10.0.4.10/24
+
+
+
+==================== Listening sockets inside containers ====================
+# first-scenario-a-nginx (pid 8508)
+$ nsenter -t 8508 -n ss -ltn
+State  Recv-Q Send-Q Local Address:Port  Peer Address:Port
+LISTEN 0      511          0.0.0.0:80         0.0.0.0:*
+LISTEN 0      4096      127.0.0.11:41187      0.0.0.0:*
+LISTEN 0      511             [::]:80            [::]:*
+
+# first-scenario-a-iperf3 (pid 10533)
+$ nsenter -t 10533 -n ss -ltn
+State  Recv-Q Send-Q Local Address:Port  Peer Address:Port
+LISTEN 0      4096      127.0.0.11:44389      0.0.0.0:*
+LISTEN 0      4096               *:5201             *:*
+
+(iperf3 opens its UDP socket per test, so only TCP 5201 listens at rest)
+
+==================== End-to-end tests from UE namespace ====================
+$ ip netns exec ue traceroute -n -w 1 10.0.4.10
+traceroute to 10.0.4.10 (10.0.4.10), 30 hops max, 60 byte packets
+ 1  10.0.1.1  0.032 ms  0.004 ms  0.004 ms
+ 2  10.0.2.2  0.012 ms  0.007 ms  0.005 ms
+ 3  10.0.3.2  0.040 ms  0.009 ms  0.007 ms
+ 4  10.0.4.10  0.029 ms  0.013 ms  0.012 ms
+
+$ ip netns exec ue ping -c 5 10.0.4.10
+PING 10.0.4.10 (10.0.4.10) 56(84) bytes of data.
+64 bytes from 10.0.4.10: icmp_seq=1 ttl=61 time=0.032 ms
+64 bytes from 10.0.4.10: icmp_seq=2 ttl=61 time=0.054 ms
+64 bytes from 10.0.4.10: icmp_seq=3 ttl=61 time=0.067 ms
+64 bytes from 10.0.4.10: icmp_seq=4 ttl=61 time=0.066 ms
+64 bytes from 10.0.4.10: icmp_seq=5 ttl=61 time=0.055 ms
+
+--- 10.0.4.10 ping statistics ---
+5 packets transmitted, 5 received, 0% packet loss, time 4073ms
+rtt min/avg/max/mdev = 0.032/0.054/0.067/0.012 ms
+
+$ ip netns exec ue curl -sS -o /dev/null -w HTTP %{http_code} size=%{size_download}B connect=%{time_connect}s ttfb=%{time_starttransfer}s total=%{time_total}s remote=%{remote_ip}:%{remote_port}\n http://10.0.4.10/
+HTTP 200 size=896B connect=0.000238s ttfb=0.000625s total=0.000674s remote=10.0.4.10:80
+
+$ ip netns exec ue iperf3 -c 10.0.4.20 -t 3
+Connecting to host 10.0.4.20, port 5201
+[  5] local 10.0.1.10 port 55588 connected to 10.0.4.20 port 5201
+[ ID] Interval           Transfer     Bitrate         Retr  Cwnd
+[  5]   0.00-1.00   sec   340 MBytes  2.85 Gbits/sec   20    222 KBytes
+[  5]   1.00-2.00   sec   174 MBytes  1.46 Gbits/sec  256    185 KBytes
+[  5]   2.00-4.79   sec  0.00 Bytes  0.00 bits/sec    0    202 KBytes
+- - - - - - - - - - - - - - - - - - - - - - - - -
+[ ID] Interval           Transfer     Bitrate         Retr
+[  5]   0.00-4.79   sec  1.62 GBytes  2.91 Gbits/sec  276            sender
+[  5]   0.00-4.79   sec  1.62 GBytes  2.91 Gbits/sec                  receiver
+
+iperf Done.
+
+$ ip netns exec ue iperf3 -c 10.0.4.20 -u -b 10M -t 3
+Connecting to host 10.0.4.20, port 5201
+[  5] local 10.0.1.10 port 56393 connected to 10.0.4.20 port 5201
+[ ID] Interval           Transfer     Bitrate         Total Datagrams
+[  5]   0.00-1.00   sec  1.19 MBytes  10.0 Mbits/sec  865
+[  5]   1.00-2.00   sec  1.19 MBytes  10.0 Mbits/sec  863
+[  5]   2.00-3.00   sec  1.19 MBytes  10.0 Mbits/sec  863
+- - - - - - - - - - - - - - - - - - - - - - - - -
+[ ID] Interval           Transfer     Bitrate         Jitter    Lost/Total Datagrams
+[  5]   0.00-3.00   sec  3.58 MBytes  10.0 Mbits/sec  0.000 ms  0/2591 (0%)  sender
+[  5]   0.00-3.00   sec  3.58 MBytes  10.0 Mbits/sec  0.017 ms  0/2591 (0%)  receiver
+
+iperf Done.
+
+
+==================== Docker routing stats ====================
+$ iptables -nvL DOCKER-USER
+Chain DOCKER-USER (1 references)
+ pkts bytes target     prot opt in     out     source               destination
+ 126K 6610K ACCEPT     all  --  *      *       10.0.4.0/24          10.0.0.0/22
+2719K 4058M ACCEPT     all  --  *      *       10.0.0.0/22          10.0.4.0/24
+
+
+==================== Server-side proof (client IP should be 10.0.1.10, i.e. no NAT) ====================
+$ docker logs --tail 3 first-scenario-a-nginx
+10.0.1.10 - - [27/Sep/2026:13:34:02 +0000] "GET / HTTP/1.1" 200 896 "-" "curl/8.14.1" "-"
+10.0.1.10 - - [27/Sep/2026:13:36:59 +0000] "GET / HTTP/1.1" 200 896 "-" "curl/8.14.1" "-"
+10.0.1.10 - - [27/Sep/2026:13:52:32 +0000] "GET / HTTP/1.1" 200 896 "-" "curl/8.14.1" "-"

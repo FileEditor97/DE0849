@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Scenario A - Step 1 verification. Saves all output to results/step1_<timestamp>.txt
+# Scenario A - Step 1 verification. Saves all output to verify/step1_<timestamp>.txt
 set -uo pipefail
 [[ $EUID -eq 0 ]] || { echo "Run as root: sudo $0"; exit 1; }
 
-OUT_DIR="$(cd "$(dirname "$0")/.." && pwd)/results"
+OUT_DIR="$(cd "$(dirname "$0")/.." && pwd)/verify"
 mkdir -p "$OUT_DIR"
 OUT="$OUT_DIR/step1_$(date +%Y%m%d_%H%M%S).txt"
 exec > >(tee "$OUT") 2>&1
