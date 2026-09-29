@@ -1,12 +1,21 @@
 ## Run order
 ```
-docker compose -f docker/compose.yaml up -d   # or deployed by container manager
+git clone https://github.com/FileEditor97/DE0849.git
+cd project-1/scenario-a
+docker compose -f docker/compose.yaml up -d
 chmod +x scripts/*.sh
 sudo scripts/setup.sh
+```
+### Verify setup
+```
 sudo scripts/verify.sh
 ```
+All results are placed in `verify/` directory.
+### Teardown setup
+```
+sudo scripts/teardown.sh
+```
 ## Networking
-
 ### Links
 
 | Link          | Subnet      | Endpoint           |
@@ -27,6 +36,6 @@ sudo scripts/verify.sh
 - core (down to Access Router and up to Host)
 
 ## Docker
-Docker Compose builds nginx and iperf3 services.
-nginx - 10.0.4.10/24, 80 TCP
+Docker Compose builds nginx and iperf3 services.  
+nginx - 10.0.4.10/24, 80 TCP  
 iperf3 - 10.0.4.20/24, 5201 TCP/UDP
