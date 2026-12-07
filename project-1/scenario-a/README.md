@@ -2,8 +2,8 @@
 ## Run order
 ```
 git clone https://github.com/FileEditor97/DE0849.git
-cd project-1/scenario-a
-docker compose -f docker/compose.yaml up -d
+cd DE0849/project-1/scenario-a
+docker compose -f docker-compose.yaml up -d
 chmod +x scripts/*.sh
 sudo scripts/setup.sh
 ```
@@ -17,13 +17,17 @@ All results are placed in `verify/` directory.
 sudo scripts/teardown.sh
 ```
 ## Networking
+### Topology
+
+![Scenario A topology](images/scenario-a-topology.drawio.png)
+
 ### Links
 
 | Link          | Subnet      | Endpoint           |
 |---------------|-------------|--------------------|
 | ue-access     | 10.0.1.0/24 | ue .10, access .1  |
 | access-core   | 10.0.2.0/24 | access .1, core .2 |
-| core-host     | 10.0.3.0/24 | host .1, core .2   |
+| core-host     | 10.0.3.0/24 | core .1, host .2   |
 | Docker bridge | 10.0.4.0/24 | gateway .1 (host)  |
 
 ### Namespaces
