@@ -1,0 +1,48 @@
+Scenario A - Step 2: TCP capture analysis
+=========================================
+Below is provided the analysis of captured raw pcap files.
+Both files are above 500MB so the raw files won't be provided.
+
+1. Capture target
+-----------------
+3 s single-stream iperf3 TCP test, UE 10.0.1.10 -> server 10.0.4.20:5201, upload direction.
+Two connections: control (client port 55512) and data (55524).
+
+step2_tcp_ue.pcap - UE side - 538458 packets
+step2_tcp_dn.pcap - data-network side 536359 packets
+
+UE packets have TTL 64 at the UE capture and 61 at the DN capture (3 routed hops: access, core, host), and the reverse for replies.
+No packet is truncated. Addresses and ports are the same at both points.
+
+2. Results
+-----------------
+Connection setup (UE capture)
+  Handshake SYN -> SYN/ACK    39 us
+  MSS / largest payload       1460 / 1448 bytes (TCP timestamps in use)
+  Window scale, SACK          7 on both sides, SACK permitted
+
+Throughput (reported by iperf3 inside the control connection)
+  Sent                        743.0 MB in 3.003 s = about 1.98 Gbit/s
+  Payload per second (UE)     2.36 / 1.84 / 1.74 Gbit/s (seconds 1, 2, 3)
+  Sender CPU / receiver CPU   91.8 % / 21.4 %
+
+One-way delay between the capture points (microseconds)
+                     median     p95     p99    p99.9    max
+  UE -> DN (data)       115     310    1134     2665   5270
+  DN -> UE (ACKs)         5     508    1689     1944   4963
+
+Loss, retransmission, ordering (data connection)
+                                           UE capture    DN capture
+  Retransmissions seen (repeated segment)        1154          1180
+  New segments below highest seq seen               0          4404
+  ACKs carrying a duplicate-SACK (D-SACK)         406           432
+  Zero-window events                                0             0
+
+  iperf3's own retransmission count: 1180 (about 0.23 % of data segments)
+
+3. Notes
+-----------------
+- No sign of loss between the capture points: every packet in the UE capture, excluding the edges of the overlapping time window, also appears in the DN one.
+- Delay is small (median well below 1 ms) with a tail of a few ms. Throughput is probably limited by sender CPU (91.8 %, almost all system time), not by a configured link rate.
+- The UE capture is incomplete: 596 data packets and 182 ACKs appear at the DN but not at the UE. The data packets must have passed the UE side, so tcpdump most likely dropped them. This is why it shows 1154 retransmissions, not 1180.
+- The DN capture misses the handshake and the first 15 ms.
