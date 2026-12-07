@@ -5,13 +5,10 @@ description = "5G SA lab: Open5GS + UERANSIM"
 
 [stack.config]
 server = "ng-host"
-repo = "FileEditor97/DE0849"
-branch = "master"
-git_account = "REDACTED"
+linked_repo = "DE0849"
 run_directory = "project-1/scenario-b"
 file_paths = ["docker-compose.yaml"]
-project_name = "scenario-b"
-ignore_services = ["provision"]      # one-shot container, exits after adding the subscriber
+ignore_services = ["provision"] # one-shot container, exits after adding the subscriber
 webhook_enabled = false
 post_deploy.command = """
 chmod +x scripts/*.sh

@@ -20,7 +20,8 @@ run()   { echo "\$ $*"; "$@"; echo; }
 check() { local name=$1; shift
           if "$@" >/dev/null 2>&1; then echo "  [PASS] $name"; PASS=$((PASS+1))
           else echo "  [FAIL] $name"; FAIL=$((FAIL+1)); fi; }
-logs_have() { docker logs "scenario-b-$1" 2>&1 | grep -qiE "$2"; }
+# no grep -q here: with pipefail, an early exit kills docker logs (SIGPIPE) and fails a matching check
+logs_have() { docker logs "scenario-b-$1" 2>&1 | grep -iE "$2" >/dev/null; }
 ue() { docker exec scenario-b-ue "$@"; }
 
 sec "Containers and networks"

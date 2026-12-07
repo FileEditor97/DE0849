@@ -1,0 +1,316 @@
+
+==================== Containers and networks ====================
+$ docker ps -a --filter name=scenario-b- --format table {{.Names}}\t{{.State}}\t{{.Status}}
+NAMES                  STATE     STATUS
+scenario-b-ue          running   Up 5 minutes (healthy)
+scenario-b-gnb         running   Up 5 minutes (healthy)
+scenario-b-amf         running   Up 5 minutes (healthy)
+scenario-b-nssf        running   Up 5 minutes
+scenario-b-pcf         running   Up 5 minutes
+scenario-b-ausf        running   Up 5 minutes
+scenario-b-udr         running   Up 5 minutes
+scenario-b-udm         running   Up 5 minutes
+scenario-b-smf         running   Up 5 minutes
+scenario-b-bsf         running   Up 5 minutes
+scenario-b-scp         running   Up 5 minutes
+scenario-b-provision   exited    Exited (0) 5 minutes ago
+scenario-b-upf         running   Up 5 minutes
+scenario-b-nrf         running   Up 5 minutes
+scenario-b-nginx       running   Up 18 minutes
+scenario-b-iperf3      running   Up 18 minutes
+scenario-b-mongodb     running   Up 18 minutes (healthy)
+
+$ docker logs --tail 3 scenario-b-provision
+subscribers: 1
+
+$ ip -br addr show type bridge
+docker0          DOWN           172.17.0.1/16 
+br-dn            DOWN           10.0.4.1/24 fe80::f027:94ff:feb4:9c97/64 
+br-sbi           UP             10.20.4.1/24 fe80::d86c:9dff:fe51:ee56/64 
+br-ran           UP             10.20.1.1/24 fe80::180e:6ff:fe3f:8d62/64 
+br-n6            UP             10.20.6.1/24 fe80::d0ce:69ff:fe33:d656/64 
+br-n4            UP             10.20.5.1/24 fe80::e0d4:83ff:fe41:2bd2/64 
+br-n2            UP             10.20.2.1/24 fe80::c8bb:2eff:fee4:d33d/64 
+br-n3            UP             10.20.3.1/24 fe80::244a:fff:fe22:7bb7/64 
+
+# ue
+$ docker exec scenario-b-ue ip -br -4 addr
+lo               UNKNOWN        127.0.0.1/8 
+ran@if118        UP             10.20.1.20/24 
+uesimtun0        UNKNOWN        10.45.0.2/16 
+
+# gnb
+$ docker exec scenario-b-gnb ip -br -4 addr
+lo               UNKNOWN        127.0.0.1/8 
+n2@if115         UP             10.20.2.10/24 
+n3@if116         UP             10.20.3.10/24 
+ran@if117        UP             10.20.1.10/24 
+
+# amf
+$ docker exec scenario-b-amf ip -br -4 addr
+lo               UNKNOWN        127.0.0.1/8 
+n2@if110         UP             10.20.2.12/24 
+sbi@if111        UP             10.20.4.12/24 
+
+# smf
+$ docker exec scenario-b-smf ip -br -4 addr
+lo               UNKNOWN        127.0.0.1/8 
+n4@if104         UP             10.20.5.13/24 
+sbi@if105        UP             10.20.4.13/24 
+
+# upf
+$ docker exec scenario-b-upf ip -br -4 addr
+lo               UNKNOWN        127.0.0.1/8 
+n3@if99          UP             10.20.3.14/24 
+n4@if100         UP             10.20.5.14/24 
+n6@if101         UP             10.20.6.14/24 
+ogstun           UP             10.45.0.1/16 
+
+# iperf3
+$ docker exec scenario-b-iperf3 ip -br -4 addr
+lo               UNKNOWN        127.0.0.1/8 
+n6@if59          UP             10.20.6.21/24 
+
+# nginx
+$ docker exec scenario-b-nginx ip -4 addr
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN qlen 1000
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+2: n6@if55: <BROADCAST,MULTICAST,UP,LOWER_UP,M-DOWN> mtu 1500 qdisc noqueue state UP 
+    inet 10.20.6.20/24 brd 10.20.6.255 scope global n6
+       valid_lft forever preferred_lft forever
+
+$ docker exec scenario-b-ue ip route
+10.20.1.0/24 dev ran proto kernel scope link src 10.20.1.20 
+10.20.6.0/24 dev uesimtun0 scope link 
+10.45.0.0/16 dev uesimtun0 proto kernel scope link src 10.45.0.2 
+
+$ docker exec scenario-b-upf ip route
+default via 10.20.6.1 dev n6 
+10.20.3.0/24 dev n3 proto kernel scope link src 10.20.3.14 
+10.20.5.0/24 dev n4 proto kernel scope link src 10.20.5.14 
+10.20.6.0/24 dev n6 proto kernel scope link src 10.20.6.14 
+10.45.0.0/16 dev ogstun proto kernel scope link src 10.45.0.1 
+
+$ docker exec scenario-b-nginx ip route
+default via 10.20.6.1 dev n6 
+10.20.6.0/24 dev n6 scope link  src 10.20.6.20 
+10.45.0.0/16 via 10.20.6.14 dev n6 
+
+$ sysctl net.bridge.bridge-nf-call-iptables
+sysctl: cannot stat /proc/sys/net/bridge/bridge-nf-call-iptables: No such file or directory
+
+$ iptables -nvL FORWARD
+Chain FORWARD (policy DROP 0 packets, 0 bytes)
+ pkts bytes target     prot opt in     out     source               destination         
+ 954K 1376M DOCKER-USER  all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+    0     0 DOCKER-FORWARD  all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+
+
+==================== Control-plane evidence (logs) ====================
+  [PASS] N2: gNB NG Setup successful
+  [FAIL] N4: PFCP associated (UPF)
+  [PASS] UE registration successful
+  [PASS] UE PDU session established
+
+--- ue (last 25 lines)
+[2026-12-07 23:08:51.185] [rrc] [debug] Sending RRC Setup Request
+[2026-12-07 23:08:51.185] [nas] [info] UE switches to state [MM-REGISTER-INITIATED]
+[2026-12-07 23:08:51.185] [rrc] [info] RRC connection established
+[2026-12-07 23:08:51.185] [rrc] [info] UE switches to state [RRC-CONNECTED]
+[2026-12-07 23:08:51.186] [nas] [info] UE switches to state [CM-CONNECTED]
+[2026-12-07 23:08:51.190] [nas] [debug] Authentication Request received
+[2026-12-07 23:08:51.190] [nas] [debug] Received SQN [000000000000]
+[2026-12-07 23:08:51.190] [nas] [debug] SQN-MS [000000000000]
+[2026-12-07 23:08:51.190] [nas] [debug] Sending Authentication Failure due to SQN out of range
+[2026-12-07 23:08:51.196] [nas] [debug] Authentication Request received
+[2026-12-07 23:08:51.196] [nas] [debug] Received SQN [000000000021]
+[2026-12-07 23:08:51.196] [nas] [debug] SQN-MS [000000000000]
+[2026-12-07 23:08:51.200] [nas] [debug] Security Mode Command received
+[2026-12-07 23:08:51.200] [nas] [debug] Selected integrity[2] ciphering[0]
+[2026-12-07 23:08:51.215] [nas] [debug] Registration accept received
+[2026-12-07 23:08:51.215] [nas] [info] UE switches to state [MM-REGISTERED/NORMAL-SERVICE]
+[2026-12-07 23:08:51.215] [nas] [debug] Sending Registration Complete
+[2026-12-07 23:08:51.215] [nas] [info] Initial Registration is successful
+[2026-12-07 23:08:51.215] [nas] [debug] Sending PDU Session Establishment Request
+[2026-12-07 23:08:51.216] [nas] [debug] UAC access attempt is allowed for identity[0], category[MO_sig]
+[2026-12-07 23:08:51.418] [nas] [debug] Configuration Update Command received
+[2026-12-07 23:08:51.427] [nas] [debug] PDU Session Establishment Accept received
+[2026-12-07 23:08:51.427] [nas] [info] PDU Session establishment is successful PSI[1]
+[2026-12-07 23:08:51.439] [app] [info] Connection setup for PDU session[1] is successful, TUN interface[uesimtun0, 10.45.0.2] is up.
+route 10.20.6.0/24 -> uesimtun0
+
+--- gnb (last 15 lines)
+[2026-12-07 23:08:35.512] [sctp] [info] Trying to establish SCTP connection... (10.20.2.12:38412)
+[2026-12-07 23:08:35.514] [sctp] [info] SCTP connection established (10.20.2.12:38412)
+[2026-12-07 23:08:35.514] [sctp] [debug] SCTP association setup ascId[5]
+[2026-12-07 23:08:35.514] [ngap] [debug] Sending NG Setup Request
+[2026-12-07 23:08:35.516] [ngap] [debug] NG Setup Response received
+[2026-12-07 23:08:35.516] [ngap] [info] NG Setup procedure is successful
+[2026-12-07 23:08:41.175] [rrc] [debug] UE[1] new signal detected
+[2026-12-07 23:08:41.178] [rrc] [info] RRC Setup for UE[1]
+[2026-12-07 23:08:41.179] [ngap] [debug] Initial NAS message received from UE[1]
+[2026-12-07 23:08:41.182] [ngap] [debug] UE Context Release Command received
+[2026-12-07 23:08:41.182] [rrc] [info] Releasing RRC connection for UE[1]
+[2026-12-07 23:08:51.185] [rrc] [info] RRC Setup for UE[1]
+[2026-12-07 23:08:51.186] [ngap] [debug] Initial NAS message received from UE[1]
+[2026-12-07 23:08:51.214] [ngap] [debug] Initial Context Setup Request received
+[2026-12-07 23:08:51.427] [ngap] [info] PDU session resource(s) setup for UE[1] count[1]
+
+--- amf (last 20 lines)
+[32m12/07 23:08:51.196[0m: [[33mamf[0m] [1;36mWARNING[0m: UnRef NF EndPoint(addr) [10.20.4.16:7777] (../src/amf/nausf-handler.c:130)
+[32m12/07 23:08:51.196[0m: [[33mamf[0m] [1;32mINFO[0m: Setup NF EndPoint(addr) [10.20.4.16:7777] (../src/amf/nausf-handler.c:130)
+[32m12/07 23:08:51.201[0m: [[33msbi[0m] [1;32mINFO[0m: [1f1af818-f293-41f1-81b3-7bf1eb95aaf8] Setup NF Instance [type:UDM] (../lib/sbi/path.c:349)
+[32m12/07 23:08:51.203[0m: [[33msbi[0m] [1;32mINFO[0m: [1f1af818-f293-41f1-81b3-7bf1eb95aaf8] Setup NF Instance [type:UDM] (../lib/sbi/path.c:349)
+[32m12/07 23:08:51.208[0m: [[33mamf[0m] [1;32mINFO[0m: Setup NF EndPoint(addr) [10.20.4.15:7777] (../src/amf/nudm-handler.c:422)
+[32m12/07 23:08:51.208[0m: [[33msbi[0m] [1;32mINFO[0m: [1ebe6710-f293-41f1-b805-7f011d7414ed] Setup NF Instance [type:PCF] (../lib/sbi/path.c:349)
+[32m12/07 23:08:51.214[0m: [[33mamf[0m] [1;32mINFO[0m: Setup NF EndPoint(addr) [10.20.4.17:7777] (../src/amf/npcf-handler.c:143)
+[32m12/07 23:08:51.417[0m: [[33mgmm[0m] [1;32mINFO[0m: [imsi-999700000000001] Registration complete (../src/amf/gmm-sm.c:3165)
+[32m12/07 23:08:51.417[0m: [[33mamf[0m] [1;32mINFO[0m: [imsi-999700000000001] Configuration update command (../src/amf/nas-path.c:609)
+[32m12/07 23:08:51.417[0m: [[33mgmm[0m] [1;32mINFO[0m:     UTC [2026-12-07T23:08:51] Timezone[0]/DST[0] (../src/amf/gmm-build.c:551)
+[32m12/07 23:08:51.417[0m: [[33mgmm[0m] [1;32mINFO[0m:     LOCAL [2026-12-07T23:08:51] Timezone[0]/DST[0] (../src/amf/gmm-build.c:556)
+[32m12/07 23:08:51.418[0m: [[33mamf[0m] [1;32mINFO[0m: [Added] Number of AMF-Sessions is now 1 (../src/amf/context.c:2953)
+[32m12/07 23:08:51.418[0m: [[33mgmm[0m] [1;32mINFO[0m: UE SUPI[imsi-999700000000001] DNN[internet] LBO[0] S_NSSAI[SST:1 SD:0xffffff] smContextRef[NULL] smContextResourceURI[NULL] (../src/amf/gmm-handler.c:1430)
+[32m12/07 23:08:51.418[0m: [[33mgmm[0m] [1;32mINFO[0m: V-SMF Instance [1e91893e-f293-41f1-a30a-7f76286ae7ea](LIST) (../src/amf/gmm-handler.c:1507)
+[32m12/07 23:08:51.418[0m: [[33mgmm[0m] [1;32mINFO[0m: [1e91893e-f293-41f1-a30a-7f76286ae7ea] Setup NF Instance [type:SMF] (../src/amf/gmm-handler.c:1509)
+[32m12/07 23:08:51.418[0m: [[33mgmm[0m] [1;32mINFO[0m: V-SMF Instance [1e91893e-f293-41f1-a30a-7f76286ae7ea] (../src/amf/gmm-handler.c:1519)
+[32m12/07 23:08:51.418[0m: [[33mgmm[0m] [1;32mINFO[0m: V-SMF discovered in Non-Roaming or LBO-Roaming[0] (../src/amf/gmm-handler.c:1588)
+[32m12/07 23:08:51.418[0m: [[33mgmm[0m] [1;32mINFO[0m: nsmf_pdusession [1:0x562c368c0738:(nil)] (../src/amf/gmm-handler.c:1628)
+[32m12/07 23:08:51.422[0m: [[33mamf[0m] [1;32mINFO[0m: Setup NF EndPoint(addr) [10.20.4.13:7777] (../src/amf/nsmf-handler.c:140)
+[32m12/07 23:08:51.429[0m: [[33mamf[0m] [1;32mINFO[0m: [imsi-999700000000001:1:11][0:0:NULL] /nsmf-pdusession/v1/sm-contexts/{smContextRef}/modify (../src/amf/nsmf-handler.c:983)
+
+--- smf (last 20 lines)
+[32m12/07 23:08:43.132[0m: [[33msbi[0m] [1;32mINFO[0m: [1f1af818-f293-41f1-81b3-7bf1eb95aaf8] (NRF-notify) NF Profile updated [type:UDM] (../lib/sbi/nnrf-handler.c:1348)
+[32m12/07 23:08:43.132[0m: [[33msbi[0m] [1;32mINFO[0m: [UDM] NFInstance associated [1f1af818-f293-41f1-81b3-7bf1eb95aaf8] (../lib/sbi/context.c:2498)
+[32m12/07 23:08:43.132[0m: [[33msbi[0m] [1;36mWARNING[0m: UnRef NF EndPoint(addr) [10.20.4.15:80] (../lib/sbi/context.c:2503)
+[32m12/07 23:08:43.132[0m: [[33msbi[0m] [1;32mINFO[0m: Setup NF EndPoint(addr) [10.20.4.15:80] (../lib/sbi/context.c:2503)
+[32m12/07 23:08:43.132[0m: [[33msbi[0m] [1;32mINFO[0m: [nudm-sdm] NFService associated [1f1b39d6-f293-41f1-81b3-7bf1eb95aaf8] (../lib/sbi/context.c:2138)
+[32m12/07 23:08:43.132[0m: [[33msbi[0m] [1;36mWARNING[0m: UnRef NF EndPoint(addr) [10.20.4.15:7777] (../lib/sbi/context.c:2141)
+[32m12/07 23:08:43.132[0m: [[33msbi[0m] [1;32mINFO[0m: Setup NF EndPoint(addr) [10.20.4.15:7777] (../lib/sbi/context.c:2141)
+[32m12/07 23:08:43.132[0m: [[33msbi[0m] [1;32mINFO[0m: [nudm-uecm] NFService associated [1f1b36c0-f293-41f1-81b3-7bf1eb95aaf8] (../lib/sbi/context.c:2138)
+[32m12/07 23:08:43.132[0m: [[33msbi[0m] [1;32mINFO[0m: Setup NF EndPoint(addr) [10.20.4.15:7777] (../lib/sbi/context.c:2141)
+[32m12/07 23:08:51.418[0m: [[33msmf[0m] [1;32mINFO[0m: [Added] Number of SMF-UEs is now 1 (../src/smf/context.c:1069)
+[32m12/07 23:08:51.419[0m: [[33msmf[0m] [1;32mINFO[0m: [Added] Number of SMF-Sessions is now 1 (../src/smf/context.c:3612)
+[32m12/07 23:08:51.419[0m: [[33msmf[0m] [1;32mINFO[0m: Setup NF EndPoint(addr) [10.20.4.12:7777] (../src/smf/nsmf-handler.c:317)
+[32m12/07 23:08:51.419[0m: [[33msbi[0m] [1;32mINFO[0m: [1f1af818-f293-41f1-81b3-7bf1eb95aaf8] Setup NF Instance [type:UDM] (../lib/sbi/path.c:349)
+[32m12/07 23:08:51.421[0m: [[33msmf[0m] [1;32mINFO[0m: Setup NF EndPoint(addr) [10.20.4.15:7777] (../src/smf/nudm-handler.c:466)
+[32m12/07 23:08:51.421[0m: [[33msbi[0m] [1;32mINFO[0m: [1ebe6710-f293-41f1-b805-7f011d7414ed] Setup NF Instance [type:PCF] (../lib/sbi/path.c:349)
+[32m12/07 23:08:51.424[0m: [[33msmf[0m] [1;32mINFO[0m: Setup NF EndPoint(addr) [10.20.4.17:7777] (../src/smf/npcf-handler.c:414)
+[32m12/07 23:08:51.424[0m: [[33msmf[0m] [1;32mINFO[0m: UE SUPI[imsi-999700000000001] DNN[internet] IPv4[10.45.0.2] IPv6[] (../src/smf/npcf-handler.c:647)
+[32m12/07 23:08:51.425[0m: [[33mgtp[0m] [1;32mINFO[0m: gtp_connect() [10.20.3.14]:2152 (../lib/gtp/path.c:60)
+[32m12/07 23:08:51.425[0m: [[33msbi[0m] [1;32mINFO[0m: [1eed7cc6-f293-41f1-be26-a7b49603e4b8] Setup NF Instance [type:AMF] (../lib/sbi/path.c:349)
+[32m12/07 23:08:51.428[0m: [[33msbi[0m] [1;32mINFO[0m: [1f1af818-f293-41f1-81b3-7bf1eb95aaf8] Setup NF Instance [type:UDM] (../lib/sbi/path.c:349)
+
+--- upf (last 15 lines)
+Creating ogstun device
+net.ipv6.conf.all.disable_ipv6 = 0
+Open5GS daemon v2.8.0
+
+[32m12/07 23:08:40.544[0m: [[33mapp[0m] [1;32mINFO[0m: Configuration: '/config/upf.yaml' (../lib/app/ogs-init.c:144)
+[32m12/07 23:08:40.611[0m: [[33mmetrics[0m] [1;32mINFO[0m: metrics_server() [http://10.20.5.14]:9090 (../lib/metrics/prometheus/context.c:392)
+[32m12/07 23:08:40.611[0m: [[33mpfcp[0m] [1;32mINFO[0m: pfcp_server() [10.20.5.14]:8805 (../lib/pfcp/path.c:30)
+[32m12/07 23:08:40.611[0m: [[33mgtp[0m] [1;32mINFO[0m: gtp_server() [10.20.3.14]:2152 (../lib/gtp/path.c:30)
+[32m12/07 23:08:40.611[0m: [[33mapp[0m] [1;32mINFO[0m: UPF initialize...done (../src/upf/app.c:31)
+[32m12/07 23:08:42.226[0m: [[33mupf[0m] [1;32mINFO[0m: PFCP associated [10.20.5.13]:8805 (../src/upf/pfcp-sm.c:168)
+[32m12/07 23:08:51.424[0m: [[33mupf[0m] [1;32mINFO[0m: [Added] Number of UPF-Sessions is now 1 (../src/upf/context.c:212)
+[32m12/07 23:08:51.424[0m: [[33mgtp[0m] [1;32mINFO[0m: gtp_connect() [10.20.5.13]:2152 (../lib/gtp/path.c:60)
+[32m12/07 23:08:51.424[0m: [[33mupf[0m] [1;32mINFO[0m: UE F-SEID[UP:0x226 CP:0x7b8] APN[internet] PDN-Type[1] IPv4[10.45.0.2] IPv6[] (../src/upf/context.c:498)
+[32m12/07 23:08:51.428[0m: [[33mgtp[0m] [1;32mINFO[0m: gtp_connect() [10.20.3.10]:2152 (../lib/gtp/path.c:60)
+
+  [PASS] uesimtun0 has a 10.45.x address
+  [PASS] UE route to N6 uses uesimtun0
+
+==================== End-to-end tests from the UE ====================
+$ ue ping -c 5 10.20.6.20
+PING 10.20.6.20 (10.20.6.20) 56(84) bytes of data.
+64 bytes from 10.20.6.20: icmp_seq=1 ttl=63 time=0.980 ms
+64 bytes from 10.20.6.20: icmp_seq=2 ttl=63 time=1.19 ms
+64 bytes from 10.20.6.20: icmp_seq=3 ttl=63 time=0.719 ms
+64 bytes from 10.20.6.20: icmp_seq=4 ttl=63 time=1.53 ms
+64 bytes from 10.20.6.20: icmp_seq=5 ttl=63 time=0.760 ms
+
+--- 10.20.6.20 ping statistics ---
+5 packets transmitted, 5 received, 0% packet loss, time 4025ms
+rtt min/avg/max/mdev = 0.719/1.034/1.527/0.297 ms
+
+  [PASS] ICMP UE -> nginx
+$ ue iperf3 -c 10.20.6.21 -t 5
+Connecting to host 10.20.6.21, port 5201
+[  5] local 10.45.0.2 port 54534 connected to 10.20.6.21 port 5201
+[ ID] Interval           Transfer     Bitrate         Retr  Cwnd
+[  5]   0.00-1.00   sec  43.6 MBytes   366 Mbits/sec   31    200 KBytes       
+[  5]   1.00-2.00   sec  50.9 MBytes   427 Mbits/sec   69    167 KBytes       
+[  5]   2.00-3.00   sec  51.8 MBytes   434 Mbits/sec   41    166 KBytes       
+[  5]   3.00-4.00   sec  56.1 MBytes   471 Mbits/sec   52    117 KBytes       
+[  5]   4.00-5.00   sec  46.6 MBytes   391 Mbits/sec   60    162 KBytes       
+- - - - - - - - - - - - - - - - - - - - - - - - -
+[ ID] Interval           Transfer     Bitrate         Retr
+[  5]   0.00-5.00   sec   249 MBytes   418 Mbits/sec  253             sender
+[  5]   0.00-5.00   sec   248 MBytes   417 Mbits/sec                  receiver
+
+iperf Done.
+
+  [PASS] iperf3 TCP
+$ ue iperf3 -c 10.20.6.21 -u -b 10M -t 5
+Connecting to host 10.20.6.21, port 5201
+[  5] local 10.45.0.2 port 35673 connected to 10.20.6.21 port 5201
+[ ID] Interval           Transfer     Bitrate         Total Datagrams
+[  5]   0.00-1.00   sec  1.19 MBytes  10.0 Mbits/sec  927  
+[  5]   1.00-2.00   sec  1.19 MBytes  10.0 Mbits/sec  927  
+[  5]   2.00-3.00   sec  1.19 MBytes  10.0 Mbits/sec  928  
+[  5]   3.00-4.00   sec  1.19 MBytes  10.0 Mbits/sec  927  
+[  5]   4.00-5.00   sec  1.19 MBytes  9.99 Mbits/sec  927  
+- - - - - - - - - - - - - - - - - - - - - - - - -
+[ ID] Interval           Transfer     Bitrate         Jitter    Lost/Total Datagrams
+[  5]   0.00-5.00   sec  5.96 MBytes  10.0 Mbits/sec  0.000 ms  0/4636 (0%)  sender
+[  5]   0.00-5.00   sec  5.96 MBytes  10.0 Mbits/sec  0.618 ms  0/4636 (0%)  receiver
+
+iperf Done.
+
+  [PASS] iperf3 UDP
+
+==================== Proof that application traffic uses the 5G user plane ====================
+$ ue curl -sS --max-time 5 -o /dev/null -w HTTP %{http_code} size=%{size_download}B connect=%{time_connect}s total=%{time_total}s remote=%{remote_ip}:%{remote_port}\n http://10.20.6.20/?probe-20261207_231411
+HTTP 200 size=896B connect=0.000784s total=0.001651s remote=10.20.6.20:80
+
+--- N3 (outer IP / UDP 2152)
+23:14:34.941002 IP 10.20.3.10.2152 > 10.20.3.14.2152: UDP, length 76
+23:14:34.941144 IP 10.20.3.14.2152 > 10.20.3.10.2152: UDP, length 76
+23:14:34.941572 IP 10.20.3.10.2152 > 10.20.3.14.2152: UDP, length 68
+23:14:34.941688 IP 10.20.3.10.2152 > 10.20.3.14.2152: UDP, length 163
+23:14:34.941804 IP 10.20.3.14.2152 > 10.20.3.10.2152: UDP, length 68
+23:14:34.941942 IP 10.20.3.14.2152 > 10.20.3.10.2152: UDP, length 307
+23:14:34.942029 IP 10.20.3.14.2152 > 10.20.3.10.2152: UDP, length 964
+23:14:34.942797 IP 10.20.3.10.2152 > 10.20.3.14.2152: UDP, length 68
+23:14:34.942855 IP 10.20.3.10.2152 > 10.20.3.14.2152: UDP, length 68
+23:14:34.942945 IP 10.20.3.10.2152 > 10.20.3.14.2152: UDP, length 68
+23:14:34.943126 IP 10.20.3.14.2152 > 10.20.3.10.2152: UDP, length 68
+23:14:34.943756 IP 10.20.3.10.2152 > 10.20.3.14.2152: UDP, length 68
+--- N6 (plain IP)
+23:14:34.941100 IP 10.45.0.2.40050 > 10.20.6.20.80: Flags [S], seq 2555297069, win 65280, options [mss 1360,sackOK,TS val 1785854477 ecr 0,nop,wscale 7], length 0
+23:14:34.941122 IP 10.20.6.20.80 > 10.45.0.2.40050: Flags [S.], seq 861702087, ack 2555297070, win 65160, options [mss 1460,sackOK,TS val 2137735699 ecr 1785854477,nop,wscale 7], length 0
+23:14:34.941652 IP 10.45.0.2.40050 > 10.20.6.20.80: Flags [.], ack 1, win 510, options [nop,nop,TS val 1785854477 ecr 2137735699], length 0
+23:14:34.941774 IP 10.45.0.2.40050 > 10.20.6.20.80: Flags [P.], seq 1:96, ack 1, win 510, options [nop,nop,TS val 1785854477 ecr 2137735699], length 95: HTTP: GET /?probe-20261207_231411 HTTP/1.1
+23:14:34.941788 IP 10.20.6.20.80 > 10.45.0.2.40050: Flags [.], ack 96, win 509, options [nop,nop,TS val 2137735700 ecr 1785854477], length 0
+23:14:34.941915 IP 10.20.6.20.80 > 10.45.0.2.40050: Flags [P.], seq 1:240, ack 96, win 509, options [nop,nop,TS val 2137735700 ecr 1785854477], length 239: HTTP: HTTP/1.1 200 OK
+23:14:34.942003 IP 10.20.6.20.80 > 10.45.0.2.40050: Flags [P.], seq 240:1136, ack 96, win 509, options [nop,nop,TS val 2137735700 ecr 1785854477], length 896: HTTP
+23:14:34.942836 IP 10.45.0.2.40050 > 10.20.6.20.80: Flags [.], ack 240, win 509, options [nop,nop,TS val 1785854478 ecr 2137735700], length 0
+23:14:34.942928 IP 10.45.0.2.40050 > 10.20.6.20.80: Flags [.], ack 1136, win 502, options [nop,nop,TS val 1785854478 ecr 2137735700], length 0
+23:14:34.942973 IP 10.45.0.2.40050 > 10.20.6.20.80: Flags [F.], seq 96, ack 1136, win 502, options [nop,nop,TS val 1785854478 ecr 2137735700], length 0
+23:14:34.943055 IP 10.20.6.20.80 > 10.45.0.2.40050: Flags [F.], seq 1136, ack 97, win 509, options [nop,nop,TS val 2137735701 ecr 1785854478], length 0
+23:14:34.943794 IP 10.45.0.2.40050 > 10.20.6.20.80: Flags [.], ack 1137, win 502, options [nop,nop,TS val 1785854479 ecr 2137735701], length 0
+--- nginx access log
+10.45.0.2 - - [07/Dec/2026:23:14:34 +0000] "GET /?probe-20261207_231411 HTTP/1.1" 200 896 "-" "curl/8.5.0" "-"
+
+  [PASS] request visible inside GTP-U on N3
+  [PASS] request visible on N6
+  [PASS] nginx sees a 10.45.x client
+
+==================== Negative test: UPF paused ====================
+curl: (28) Connection timed out after 4002 milliseconds
+  [PASS] UE cannot reach nginx without the UPF
+  [PASS] reachable again after unpause
+
+==================== Summary ====================
+PASS=13 FAIL=1
+Saved to results/step1_20261207_231411.txt

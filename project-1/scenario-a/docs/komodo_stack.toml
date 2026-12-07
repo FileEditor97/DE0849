@@ -1,0 +1,15 @@
+# Komodo Stack for Scenario A (Resource Sync, or copy the values into the UI)
+[[stack]]
+name = "first-scenario-a"
+description = "Docker internal traffic routing"
+
+[stack.config]
+server = "ng-host"
+linked_repo = "DE0849"
+run_directory = "project-1/scenario-a"
+file_paths = ["docker-compose.yaml"]
+webhook_enabled = false
+post_deploy.command = """
+chmod +x scripts/*.sh
+"""
+post_deploy.shell_mode = false
