@@ -3,6 +3,7 @@ name: first-scenario-a
 
 services:
   nginx:
+    # https://hub.docker.com/_/nginx
     image: nginx:1.31-alpine
     container_name: first-scenario-a-nginx
     restart: unless-stopped
@@ -13,10 +14,11 @@ services:
       - "80:80"
 
   iperf3:
+    # https://hub.docker.com/r/networkstatic/iperf3
     image: networkstatic/iperf3:latest
     container_name: first-scenario-a-iperf3
     restart: unless-stopped
-    command: ["-s"]
+    command: ["-s"] # run as server, default ports 5201 tcp
     networks:
       dn-net:
         ipv4_address: 10.0.4.20
