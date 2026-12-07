@@ -1,0 +1,11 @@
+# NF Repository Function
+# https://github.com/open5gs/open5gs/blob/main/configs/open5gs/nrf.yaml.in
+nrf:
+  serving:
+  - plmn_id:
+      mcc: 999
+      mnc: 70
+  sbi:
+    server:
+    - address: 10.20.4.10
+      port: 7777

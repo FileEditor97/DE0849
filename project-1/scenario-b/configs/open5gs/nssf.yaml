@@ -1,0 +1,14 @@
+# Network Slice Selection Function
+# ref: https://github.com/open5gs/open5gs/blob/main/configs/open5gs/nssf.yaml.in
+nssf:
+  sbi:
+    server:
+    - address: 10.20.4.18
+      port: 7777
+    client:
+      scp:
+      - uri: http://10.20.4.11:7777
+      nsi:
+      - uri: http://10.20.4.10:7777
+        s_nssai:
+          sst: 1

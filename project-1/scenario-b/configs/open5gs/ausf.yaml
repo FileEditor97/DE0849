@@ -1,0 +1,10 @@
+# Authentication Server Function
+# ref: https://github.com/open5gs/open5gs/blob/main/configs/open5gs/ausf.yaml.in
+ausf:
+  sbi:
+    server:
+    - address: 10.20.4.16
+      port: 7777
+    client:
+      scp:
+      - uri: http://10.20.4.11:7777

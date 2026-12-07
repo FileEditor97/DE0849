@@ -1,0 +1,11 @@
+# Unified Data Repository
+# ref: https://github.com/open5gs/open5gs/blob/main/configs/open5gs/udr.yaml.in
+db_uri: mongodb://10.20.4.20/open5gs
+udr:
+  sbi:
+    server:
+    - address: 10.20.4.14
+      port: 7777
+    client:
+      scp:
+      - uri: http://10.20.4.11:7777

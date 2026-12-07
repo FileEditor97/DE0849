@@ -1,0 +1,17 @@
+# gNB
+# ref: https://github.com/aligungr/UERANSIM/wiki/Configuration
+mcc: '999'          # test network
+mnc: '70'
+nci: '0x0000000100' # NR cell identity,
+idLength: 32        # specifies the bit length of the gNB ID which is a part of this NR Cell Identity
+tac: 1              # Tracking Area Code
+linkIp: 10.20.1.10  # simulated radio link (UE side)
+ngapIp: 10.20.2.10  # N2
+gtpIp: 10.20.3.10   # N3
+gtpAdvertiseIp: 10.20.3.10 # same as N3
+amfConfigs:         # List of AMF IP address and port information for N2 (NGAP) interface
+  - address: 10.20.2.12
+    port: 38412
+slices:             # S-NSSAI for this specific PDU session
+  - sst: 1
+ignoreStreamIds: true # Some core networks may not handle SCTP stream numbers properly. true to ignore such errors

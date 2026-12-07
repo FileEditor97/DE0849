@@ -1,0 +1,10 @@
+# Service Communication Proxy
+# ref: https://github.com/open5gs/open5gs/blob/main/configs/open5gs/scp.yaml.in
+scp:
+  sbi:
+    server:
+    - address: 10.20.4.11
+      port: 7777
+    client:
+      nrf:
+      - uri: http://10.20.4.10:7777

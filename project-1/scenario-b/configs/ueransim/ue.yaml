@@ -1,0 +1,46 @@
+# UE
+# ref: https://github.com/aligungr/UERANSIM/wiki/Configuration
+
+# Template: ${UE_*} values come from .env
+supi: 'imsi-${UE_IMSI}'
+mcc: '999'
+mnc: '70'
+key: '${UE_KEY}'
+op: '${UE_OPC}'
+opType: 'OPC'
+amf: '8000'                 # Authentication Management Field
+imei: '007412366001741'     # mock imei
+imeiSv: '0021565553863421'
+gnbSearchList:              # list of IP addresses of gNB for radio link simulation
+  - 10.20.1.10
+uacAic:                     # Unified Access Control - Access Identities Configuration
+  mps: false
+  mcs: false
+uacAcc:                     # Unified Access Control - Access Control Class
+  normalClass: 0
+  class11: false
+  class12: false
+  class13: false
+  class14: false
+  class15: false
+sessions:                   # list of initial PDU sessions
+  - type: 'IPv4'
+    apn: internet           # default apn
+    slice:
+      sst: 1
+    emergency: false
+configured-nssai:
+  - sst: 1
+default-nssai:
+  - sst: 1
+integrity:                  # supported integrity and ciphering algorithm for this specific UE
+  IA1: true
+  IA2: true
+  IA3: true
+ciphering:
+  EA1: true
+  EA2: true
+  EA3: true
+integrityMaxRate:           # integrity protection maximum data rate for user plane for this UE
+  uplink: 'full'            # alternative '64kbps'
+  downlink: 'full'
