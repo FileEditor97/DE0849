@@ -457,5 +457,15 @@
       }
     }
   ],
-  "timezone": "utc"
+  "timezone": "utc",
+  "links": [
+    {
+      "title": "Topology dashboard",
+      "type": "link",
+      "url": "/d/de0849-scenario-b-topo",
+      "icon": "dashboard",
+      "keepTime": true,
+      "targetBlank": false
+    }
+  ]
 }

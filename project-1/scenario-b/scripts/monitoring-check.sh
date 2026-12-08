@@ -35,7 +35,7 @@ for p in "amf 10.20.4.12" "smf 10.20.4.13" "pcf 10.20.4.17" "upf 10.20.5.14"; do
 done
 
 sec "Sidecar logs"
-for c in ue-probe ue-node upf-node prometheus; do
+for c in ue-probe ue-node gnb-node upf-node prometheus; do
   echo "--- $c"; docker logs --tail 8 "scenario-b-$c" 2>&1
 done
 

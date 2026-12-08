@@ -15,13 +15,15 @@ scrape_configs:
       - targets: ["10.20.5.14:9090"]
         labels: { nf: upf }
 
-  # Interface, TCP and UDP counters from inside the UE and UPF namespaces
+  # Interface, TCP and UDP counters from inside the UE, gNB and UPF namespaces
   - job_name: node
     static_configs:
       - targets: ["10.20.1.20:9100"]
         labels: { node: ue }
       - targets: ["10.20.5.14:9100"]
         labels: { node: upf }
+      - targets: ["10.20.1.10:9100"]
+        labels: { node: gnb }
 
   # Probes: one job per module, because blackbox adds no module label
   - job_name: blackbox-icmp

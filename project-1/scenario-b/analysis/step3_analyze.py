@@ -2,6 +2,7 @@
 """Turn the raw output of scripts/measure.sh into a dataset, summary tables and plots.
 
 Usage: python3 analysis/step3_analyze.py results/step3_<time>
+Used for both scenarios: from scenario-a call it as ../scenario-b/analysis/step3_analyze.py
 Needs: numpy, pandas, matplotlib (analysis/requirements.txt)
 
 Writes into the same directory: runs.csv, summary.csv, transit.csv, summary.md, plots.png
@@ -23,9 +24,12 @@ sys.dont_write_bytecode = True
 import step2_pcap  # capture reader that follows the UE packet through RLS / GTP-U
 
 KINDS = ["baseline", "delay", "loss", "rate"]
-LOCATIONS = ["none", "n3", "n6"]
+# Scenario B: n3, n6. Scenario A: the links with the same role, access-core and core-host
+LOCATIONS = ["none", "n3", "access-core", "n6", "core-host"]
+LABEL = {"none": "baseline", "n3": "N3", "n6": "N6", "access-core": "access-core", "core-host": "core-host"}
 # colour and marker follow the impairment location (palette checked for colour-blind separation)
-STYLE = {"none": ("#6b6b6b", "D", "baseline"), "n3": ("#2a78d6", "o", "on N3"), "n6": ("#eb6834", "s", "on N6")}
+FIRST, SECOND = ("#2a78d6", "o", -0.17), ("#eb6834", "s", 0.17)   # colour, marker, x offset
+STYLE = {"none": ("#6b6b6b", "D", 0.0), "n3": FIRST, "access-core": FIRST, "n6": SECOND, "core-host": SECOND}
 METRICS = [  # column, title, unit
     ("rtt_avg_ms", "Ping RTT (average)", "ms"),
     ("tcp_mbps", "TCP throughput (received)", "Mbit/s"),
@@ -40,9 +44,17 @@ TABLE = [("ping_loss_pct", "Ping loss %"), ("rtt_avg_ms", "RTT ms"), ("tcp_mbps"
          ("http_total_ms", "HTTP total ms"), ("http_total_max_ms", "HTTP worst ms"),
          ("http_size_bytes", "HTTP size B")]
 DROPS = [("tcp_retransmits", "TCP retr."), ("tcp_netem_drops", "dropped by tc"), ("tcp_gnb_rcvbuf", "gNB buffer drops"),
-         ("tcp_upf_rcvbuf", "UPF buffer drops"), ("tcp_netem_drop_pct", "dropped by tc %")]
+         ("tcp_upf_rcvbuf", "UPF buffer drops"), ("tcp_server_rcvbuf", "server buffer drops"),
+         ("tcp_netem_drop_pct", "dropped by tc %")]
+# Scenario A only: kernel counters (where they were read, counter name, column title)
+KERNEL = [("host", "softnet_dropped", "kernel backlog drops"), ("server", "TCPBacklogDrop", "server backlog drops"),
+          ("server", "TCPRcvQDrop", "server receive-queue drops"), ("server", "TCPOFODrop", "server out-of-order drops"),
+          ("server", "PruneCalled", "server buffer pruning"), ("ue", "TCPDSACKRecv", "duplicate-SACKs received"),
+          ("ue", "TCPDSACKOfoRecv", "out-of-order duplicate-SACKs"), ("ue", "TCPSACKReorder", "reordering detected"),
+          ("ue", "TCPLostRetransmit", "lost retransmissions"), ("ue", "TCPSpuriousRTOs", "spurious timeouts")]
 UDP_DROPS = [("udp_loss_pct", "UDP loss %"), ("udp_netem_drop_pct", "dropped by tc %"),
-             ("udp_gnb_rcvbuf", "gNB buffer drops"), ("udp_upf_rcvbuf", "UPF buffer drops")]
+             ("udp_gnb_rcvbuf", "gNB buffer drops"), ("udp_upf_rcvbuf", "UPF buffer drops"),
+             ("udp_server_rcvbuf", "server buffer drops")]
 LOADED = [("load_rtt_avg_ms", "RTT ms"), ("load_ping_loss_pct", "ping loss %"), ("load_http_success_pct", "HTTP ok %"),
           ("load_http_total_ms", "HTTP total ms"), ("load_http_total_max_ms", "HTTP worst ms")]
 
@@ -86,7 +98,8 @@ def parse_udp(path):
     data, error = load_iperf(path)
     if error or not data:
         return {"udp_error": error}
-    s = data["end"]["sum"]
+    end = data["end"]
+    s = end["sum"] if "lost_percent" in end.get("sum", {}) else end["sum_received"]   # older and newer iperf3
     delivered = (s["packets"] - s["lost_packets"]) * data["start"]["test_start"]["blksize"] * 8 / s["seconds"]
     return {"udp_datagrams": s["packets"], "udp_loss_pct": s["lost_percent"], "udp_jitter_ms": s["jitter_ms"],
             "udp_mbps": delivered / 1e6}
@@ -114,9 +127,12 @@ def parse_counters(path, location):
     delta = (wide["after"] - wide["before"]).to_dict()
     out = {}
     for test in ("tcp", "udp"):
-        for where in ("ue", "gnb", "upf"):
+        for where in ("ue", "gnb", "upf", "server"):
             if (test, where, "RcvbufErrors") in delta:
                 out[f"{test}_{where}_rcvbuf"] = delta[(test, where, "RcvbufErrors")]
+        for where, name, _title in KERNEL:
+            if (test, where, name) in delta:
+                out[f"{test}_{name}"] = delta[(test, where, name)]
         sent = delta.get((test, location, "qdisc_sent"))
         dropped = delta.get((test, location, "qdisc_dropped"))
         if sent is not None and dropped is not None and sent + dropped > 0:
@@ -125,31 +141,69 @@ def parse_counters(path, location):
     return out
 
 
+def capture_points(meta):
+    """File names and display names of the capture points, in uplink order."""
+    return meta.get("cap_points", "ue-tun,n3,n6").split(","), meta.get("cap_labels", "UE,N3,N6").split(",")
+
+
 def transit(run_dir, meta):
-    """Follow each uplink echo request through ue-tun -> br-n3 -> br-n6 (same host clock)."""
+    """Follow each uplink echo request through the three capture points (same host clock)."""
     step2_pcap.UE = bytes(int(x) for x in meta["ue_ip"].split("."))
+    points, labels = capture_points(meta)
+    labels = [x.lower() for x in labels]
     seen = {}
-    for point in ("ue-tun", "n3", "n6"):
+    for point, label in zip(points, labels):
         path = run_dir / f"cap_{point}.pcap"
         if not path.exists():
             return None
-        seen[point] = {}
+        seen[label] = {}
         for ts, direction, key, _ip in step2_pcap.packets(path):
             if direction == "up" and key[0] == "icmp" and key[1] == 8:
-                seen[point].setdefault(key, ts)
+                seen[label].setdefault(key, ts)
     # the monitoring probe pings the same server: keep only the test ping (the most frequent ICMP id)
-    if seen["ue-tun"]:
-        ident = Counter(k[2][:2] for k in seen["ue-tun"]).most_common(1)[0][0]
-        seen = {point: {k: t for k, t in v.items() if k[2][:2] == ident} for point, v in seen.items()}
-    row = {"requests_ue": len(seen["ue-tun"]), "requests_n3": len(seen["n3"]), "requests_n6": len(seen["n6"])}
-    for name, a, b in (("ue_to_n3_ms", "ue-tun", "n3"), ("n3_to_n6_ms", "n3", "n6")):
+    if seen[labels[0]]:
+        ident = Counter(k[2][:2] for k in seen[labels[0]]).most_common(1)[0][0]
+        seen = {label: {k: t for k, t in v.items() if k[2][:2] == ident} for label, v in seen.items()}
+    row = {f"requests_{label}": len(seen[label]) for label in labels}
+    for a, b in zip(labels, labels[1:]):
         times = [1000 * (seen[b][k] - t) for k, t in seen[a].items() if k in seen[b]]
-        row[name] = float(np.median(times)) if times else np.nan
+        row[f"{a}_to_{b}_ms"] = float(np.median(times)) if times else np.nan
     return row
 
 
+def tcp_evidence(run_dir, meta):
+    """Uplink TCP data segments and duplicate ACKs in the short transfer captured for evidence."""
+    step2_pcap.UE = bytes(int(x) for x in meta["ue_ip"].split("."))
+    points, _ = capture_points(meta)
+    first, last = run_dir / f"tcpcap_{points[0]}.pcap", run_dir / f"tcpcap_{points[-1]}.pcap"
+    if not first.exists() or not last.exists():
+        return None
+
+    def read(path):
+        data, acks = Counter(), Counter()
+        for _ts, direction, key, _ip in step2_pcap.packets(path):
+            if key[0] != "tcp":
+                continue
+            _, sport, dport, seq, ack, flags, payload, _ident = key
+            if direction == "up" and payload > 0:
+                data[key] += 1
+            elif direction == "down" and payload == 0 and flags == 0x10:
+                acks[(sport, dport, ack)] += 1
+        return data, acks
+
+    sent, acks = read(first)
+    arrived, _ = read(last)
+    segments = Counter()
+    for key, n in sent.items():
+        segments[(key[1], key[2], key[3])] += n
+    return {"sent": sum(sent.values()), "arrived": sum(arrived.values()),
+            "missing": sum((sent - arrived).values()),
+            "sent_again": sum(n - 1 for n in segments.values()),
+            "duplicate_acks": sum(n - 1 for n in acks.values())}
+
+
 def load(out_dir):
-    runs, paths = [], []
+    runs, paths, evidence = [], [], []
     for run_dir in sorted((out_dir / "runs").iterdir()):
         meta = read_kv(run_dir / "meta.txt")
         row = {"rep": int(meta["rep"]), "location": meta["location"], "kind": meta["kind"],
@@ -171,7 +225,10 @@ def load(out_dir):
         t = transit(run_dir, meta)
         if t:
             paths.append({"location": meta["location"], "kind": meta["kind"], **t})
-    return order(pd.DataFrame(runs)), order(pd.DataFrame(paths))
+        e = tcp_evidence(run_dir, meta)
+        if e:
+            evidence.append({"location": meta["location"], "kind": meta["kind"], **e})
+    return order(pd.DataFrame(runs)), order(pd.DataFrame(paths)), order(pd.DataFrame(evidence)), meta
 
 
 def order(df):
@@ -187,6 +244,10 @@ def number(x):
     return f"{x:.0f}" if abs(x) >= 100 else f"{x:.1f}" if abs(x) >= 10 else f"{x:.2f}"
 
 
+def condition_name(kind, location):
+    return "baseline" if kind == "baseline" else f"{kind} on {LABEL[location]}"
+
+
 def md_table(runs, columns):
     columns = [(c, t) for c, t in columns if c in runs]
     lines = ["| Condition | n | " + " | ".join(t for _, t in columns) + " |",
@@ -196,14 +257,13 @@ def md_table(runs, columns):
         for column, _ in columns:
             v = g[column].dropna()
             cells.append("-" if v.empty else number(v.mean()) + (f" ± {number(v.std())}" if len(v) > 1 else ""))
-        name = "baseline" if kind == "baseline" else f"{kind} on {location.upper()}"
+        name = condition_name(kind, location)
         lines.append(f"| {name} | {len(g)} | " + " | ".join(cells) + " |")
     return "\n".join(lines)
 
 
-def plot(runs, path):
+def plot(runs, path, scenario):
     fig, axes = plt.subplots(3, 2, figsize=(11, 11), facecolor="white")
-    offset = {"none": 0.0, "n3": -0.17, "n6": 0.17}
     for ax, (column, title, unit) in zip(axes.flat, METRICS):
         ax.set_title(title, loc="left", fontsize=11, color="#191919")
         ax.set_ylabel(unit, color="#555555")
@@ -221,8 +281,8 @@ def plot(runs, path):
             values = g[column].dropna()
             if values.empty:
                 continue
-            colour, marker, _ = STYLE[location]
-            x = KINDS.index(kind) + offset[location]
+            colour, marker, offset = STYLE[location]
+            x = KINDS.index(kind) + offset
             jitter = np.linspace(-0.04, 0.04, len(values)) if len(values) > 1 else [0]
             ax.plot(x + np.asarray(jitter), values, marker, color=colour, markersize=6, alpha=0.65, linestyle="none")
             ax.hlines(values.mean(), x - 0.11, x + 0.11, color=colour, linewidth=2.5)
@@ -230,10 +290,12 @@ def plot(runs, path):
                         ha="center", fontsize=8, color="#333333")
         low, high = ax.get_ylim()
         ax.set_ylim(min(0, low), max(high, runs[column].max() * 1.15) or 1)
-    handles = [plt.Line2D([], [], color=c, marker=m, linestyle="none", label=label) for c, m, label in STYLE.values()]
+    present = [x for x in LOCATIONS if x in set(runs.location)]
+    handles = [plt.Line2D([], [], color=STYLE[x][0], marker=STYLE[x][1], linestyle="none",
+                          label="baseline" if x == "none" else f"on {LABEL[x]}") for x in present]
     handles.append(plt.Line2D([], [], color="#9a9a9a", linestyle="--", label="baseline mean"))
     fig.legend(handles=handles, loc="upper center", ncol=4, frameon=False, bbox_to_anchor=(0.5, 0.965))
-    fig.suptitle("Scenario B: uplink impairments (points: repetitions; bar and number: mean)", fontsize=12, y=0.99)
+    fig.suptitle(f"Scenario {scenario}: uplink impairments (points: repetitions; bar and number: mean)", fontsize=12, y=0.99)
     fig.tight_layout(rect=(0, 0, 1, 0.945))
     fig.savefig(path, dpi=130)
     plt.close(fig)
@@ -243,7 +305,7 @@ def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
     out = Path(sys.argv[1])
-    runs, paths = load(out)
+    runs, paths, evidence, meta = load(out)
     if runs.empty:
         sys.exit("no complete runs found")
     runs.to_csv(out / "runs.csv", index=False)
@@ -261,20 +323,35 @@ def main():
     text += [f"- {c}" for c in runs.loc[runs.kind != "baseline", "condition"].unique()]
     text += ["", "## Measurements", "", md_table(runs, TABLE), "",
              "## Where packets were dropped", "",
-             "Buffer drops are `Udp: RcvbufErrors` inside the gNB and UPF, separate from the tc impairment.", "",
+             "Buffer drops are `Udp: RcvbufErrors` counted inside each network namespace, separate from the tc impairment.", "",
              "TCP test:", "", md_table(runs, DROPS), "", "UDP test:", "", md_table(runs, UDP_DROPS), ""]
+    kernel = [(f"tcp_{name}", title) for _where, name, title in KERNEL if f"tcp_{name}" in runs]
+    if kernel:
+        text += ["Kernel TCP counters during the TCP test:", "",
+                 md_table(runs, [("tcp_retransmits", "TCP retr.")] + kernel), ""]
     if "load_rtt_avg_ms" in runs:
         text += ["## Under load", "", "Ping and HTTP sent while the UDP test was running.", "",
                  md_table(runs, LOADED), ""]
     if not paths.empty:
+        points, labels = capture_points(meta)
+        low = [x.lower() for x in labels]
         paths.to_csv(out / "transit.csv", index=False)
+        head = [f"at {x}" for x in labels] + [f"{a} to {b} median ms" for a, b in zip(labels, labels[1:])]
         text += ["## Packet-capture correlation (first repetition)", "",
-                 "Uplink echo requests followed through `uesimtun0`, `br-n3` and `br-n6`.", "",
-                 "| Condition | at UE | at N3 | at N6 | UE to N3 median ms | N3 to N6 median ms |", "|---|---|---|---|---|---|"]
-        for r in paths.itertuples():
-            name = "baseline" if r.kind == "baseline" else f"{r.kind} on {r.location.upper()}"
-            text.append(f"| {name} | {r.requests_ue} | {r.requests_n3} | {r.requests_n6} | "
-                        f"{r.ue_to_n3_ms:.3f} | {r.n3_to_n6_ms:.3f} |")
+                 "Uplink echo requests followed through the capture points " + ", ".join(f"`{p}`" for p in points) + ".", "",
+                 "| Condition | " + " | ".join(head) + " |", "|---" * (len(head) + 1) + "|"]
+        for r in paths.to_dict("records"):
+            cells = [str(r[f"requests_{x}"]) for x in low] + [f"{r[f'{a}_to_{b}_ms']:.3f}" for a, b in zip(low, low[1:])]
+            text.append(f"| {condition_name(r['kind'], r['location'])} | " + " | ".join(cells) + " |")
+        text.append("")
+    if not evidence.empty:
+        evidence.to_csv(out / "tcp_evidence.csv", index=False)
+        text += ["## TCP packet evidence (first repetition)", "",
+                 "3 s transfer at 20 Mbit/s, uplink data segments at the first and last capture point.", "",
+                 "| Condition | sent | arrived | missing | sent again | duplicate ACKs at the UE |", "|---|---|---|---|---|---|"]
+        for r in evidence.to_dict("records"):
+            text.append(f"| {condition_name(r['kind'], r['location'])} | {r['sent']} | {r['arrived']} | "
+                        f"{r['missing']} | {r['sent_again']} | {r['duplicate_acks']} |")
         text.append("")
     retried = [f"- rep {r.rep}, {r.kind} {r.location}: {t} test needed a second attempt"
                for r in runs.itertuples() for t in ("tcp", "udp") if getattr(r, f"{t}_attempts") > 1]
@@ -284,7 +361,7 @@ def main():
         text += ["## Failed tests", ""] + errors + [""]
     text += ["![Plots](plots.png)", ""]
     (out / "summary.md").write_text("\n".join(text), encoding="utf-8")
-    plot(runs, out / "plots.png")
+    plot(runs, out / "plots.png", meta.get("scenario", "B"))
     print("\n".join(text))
 
 

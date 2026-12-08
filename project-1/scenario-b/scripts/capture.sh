@@ -19,7 +19,7 @@ APP=10.20.6.20
 PERF=10.20.6.21
 # Leave Prometheus scrapes out of the captures
 NOMON="not (tcp port 9090 or tcp port 9100 or tcp port 9115)"
-SIDECARS="ue-probe ue-node upf-node"
+SIDECARS="ue-probe ue-node gnb-node upf-node"
 if [[ $MODE == decode ]]; then
   OUT=${2:?Usage: $0 decode results/step2_<time>}
   OUT=${OUT%/}

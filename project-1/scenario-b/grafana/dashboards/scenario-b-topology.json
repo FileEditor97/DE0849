@@ -1,0 +1,2888 @@
+{
+  "__inputs": [
+    {
+      "name": "DS_PROMETHEUS",
+      "label": "Prometheus (Scenario B)",
+      "type": "datasource",
+      "pluginId": "prometheus",
+      "pluginName": "Prometheus"
+    }
+  ],
+  "title": "DE0849 Scenario B - topology and data plane",
+  "uid": "de0849-scenario-b-topo",
+  "schemaVersion": 41,
+  "tags": [
+    "de0849"
+  ],
+  "timezone": "utc",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "refresh": "5s",
+  "links": [
+    {
+      "title": "Measurements dashboard",
+      "type": "link",
+      "url": "/d/de0849-scenario-b",
+      "icon": "dashboard",
+      "keepTime": true,
+      "targetBlank": false
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "type": "canvas",
+      "title": "5G topology, live",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Box colour: UE = ping probe succeeds, gNB = connected to the AMF, nginx = HTTP probe succeeds, core functions = metrics endpoint reachable (not a health check).",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 12
+      },
+      "interval": "5s",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "max(probe_success{job=\"blackbox-icmp\"}) or vector(0)",
+          "legendFormat": "ue_state",
+          "refId": "q0",
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "max(gnb{nf=\"amf\"}) or vector(0)",
+          "legendFormat": "gnb_state",
+          "refId": "q1",
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "max(up{job=\"open5gs\",nf=\"upf\"}) or vector(0)",
+          "legendFormat": "upf_state",
+          "refId": "q2",
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "max(up{job=\"open5gs\",nf=\"amf\"}) or vector(0)",
+          "legendFormat": "amf_state",
+          "refId": "q3",
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "max(up{job=\"open5gs\",nf=\"smf\"}) or vector(0)",
+          "legendFormat": "smf_state",
+          "refId": "q4",
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "max(up{job=\"open5gs\",nf=\"pcf\"}) or vector(0)",
+          "legendFormat": "pcf_state",
+          "refId": "q5",
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "max(probe_success{job=\"blackbox-http\"}) or vector(0)",
+          "legendFormat": "dn_state",
+          "refId": "q6",
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum(8 * irate(node_network_receive_bytes_total{node=\"gnb\",device=\"ran\"}[20s])) or vector(0)",
+          "legendFormat": "radio_up",
+          "refId": "q7",
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum(8 * irate(node_network_transmit_bytes_total{node=\"gnb\",device=\"ran\"}[20s])) or vector(0)",
+          "legendFormat": "radio_down",
+          "refId": "q8",
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum(8 * irate(node_network_receive_bytes_total{node=\"upf\",device=\"n3\"}[20s])) or vector(0)",
+          "legendFormat": "n3_up",
+          "refId": "q9",
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum(8 * irate(node_network_transmit_bytes_total{node=\"upf\",device=\"n3\"}[20s])) or vector(0)",
+          "legendFormat": "n3_down",
+          "refId": "q10",
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum(8 * irate(node_network_transmit_bytes_total{node=\"upf\",device=\"n6\"}[20s])) or vector(0)",
+          "legendFormat": "n6_up",
+          "refId": "q11",
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum(8 * irate(node_network_receive_bytes_total{node=\"upf\",device=\"n6\"}[20s])) or vector(0)",
+          "legendFormat": "n6_down",
+          "refId": "q12",
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "(count(lab_impairment{location=\"n3\",kind=\"delay\"}) * 0 + 1) or (count(lab_impairment{location=\"n3\",kind=\"loss\"}) * 0 + 2) or (count(lab_impairment{location=\"n3\",kind=\"rate\"}) * 0 + 3) or vector(0)",
+          "legendFormat": "imp_n3",
+          "refId": "q13",
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "(count(lab_impairment{location=\"n6\",kind=\"delay\"}) * 0 + 1) or (count(lab_impairment{location=\"n6\",kind=\"loss\"}) * 0 + 2) or (count(lab_impairment{location=\"n6\",kind=\"rate\"}) * 0 + 3) or vector(0)",
+          "legendFormat": "imp_n6",
+          "refId": "q14",
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "max(probe_icmp_duration_seconds{job=\"blackbox-icmp\",phase=\"rtt\"} and on() (probe_success{job=\"blackbox-icmp\"} == 1)) or vector(-1)",
+          "legendFormat": "ping_rtt",
+          "refId": "q15",
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "max(probe_duration_seconds{job=\"blackbox-http\"} and on() (probe_success{job=\"blackbox-http\"} == 1)) or vector(-1)",
+          "legendFormat": "http_time",
+          "refId": "q16",
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum(irate(node_netstat_Udp_RcvbufErrors{node=\"gnb\"}[20s])) or vector(-1)",
+          "legendFormat": "gnb_drops",
+          "refId": "q17",
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum(irate(node_netstat_Udp_RcvbufErrors{node=\"upf\"}[20s])) or vector(-1)",
+          "legendFormat": "upf_drops",
+          "refId": "q18",
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum(ran_ue{nf=\"amf\"}) or vector(0)",
+          "legendFormat": "gnb_ues",
+          "refId": "q19",
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum(fivegs_amffunction_rm_registeredsubnbr) or vector(0)",
+          "legendFormat": "amf_registered",
+          "refId": "q20",
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum(fivegs_smffunction_sm_sessionnbr) or vector(0)",
+          "legendFormat": "smf_sessions",
+          "refId": "q21",
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum(fivegs_upffunction_upf_sessionnbr) or vector(0)",
+          "legendFormat": "upf_sessions",
+          "refId": "q22",
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum(fivegs_pcffunction_pa_sessionnbr) or vector(0)",
+          "legendFormat": "pcf_sessions",
+          "refId": "q23",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ue_state"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "#b3363b",
+                      "value": null
+                    },
+                    {
+                      "color": "#2e7d4f",
+                      "value": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "gnb_state"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "#b3363b",
+                      "value": null
+                    },
+                    {
+                      "color": "#2e7d4f",
+                      "value": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "upf_state"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "#b3363b",
+                      "value": null
+                    },
+                    {
+                      "color": "#2e7d4f",
+                      "value": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "amf_state"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "#b3363b",
+                      "value": null
+                    },
+                    {
+                      "color": "#2e7d4f",
+                      "value": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "smf_state"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "#b3363b",
+                      "value": null
+                    },
+                    {
+                      "color": "#2e7d4f",
+                      "value": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "pcf_state"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "#b3363b",
+                      "value": null
+                    },
+                    {
+                      "color": "#2e7d4f",
+                      "value": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "dn_state"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "#b3363b",
+                      "value": null
+                    },
+                    {
+                      "color": "#2e7d4f",
+                      "value": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "radio_up"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bps"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 400000000.0
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "radio_down"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bps"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 400000000.0
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "n3_up"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bps"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 400000000.0
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "n3_down"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bps"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 400000000.0
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "n6_up"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bps"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 400000000.0
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "n6_down"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bps"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 400000000.0
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "imp_n3"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "#8e8e96",
+                      "value": null
+                    },
+                    {
+                      "color": "#b3363b",
+                      "value": 0.5
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "no impairment",
+                        "index": 0
+                      },
+                      "1": {
+                        "text": "DELAY",
+                        "index": 1
+                      },
+                      "2": {
+                        "text": "LOSS",
+                        "index": 2
+                      },
+                      "3": {
+                        "text": "RATE LIMIT",
+                        "index": 3
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "imp_n6"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "#8e8e96",
+                      "value": null
+                    },
+                    {
+                      "color": "#b3363b",
+                      "value": 0.5
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "no impairment",
+                        "index": 0
+                      },
+                      "1": {
+                        "text": "DELAY",
+                        "index": 1
+                      },
+                      "2": {
+                        "text": "LOSS",
+                        "index": 2
+                      },
+                      "3": {
+                        "text": "RATE LIMIT",
+                        "index": 3
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ping_rtt"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "-1": {
+                        "text": "no reply",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "http_time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "-1": {
+                        "text": "no reply",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "gnb_drops"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: drops/s"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "#8e8e96",
+                      "value": null
+                    },
+                    {
+                      "color": "#b3363b",
+                      "value": 0.01
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "-1": {
+                        "text": "not measured",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "upf_drops"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: drops/s"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "#8e8e96",
+                      "value": null
+                    },
+                    {
+                      "color": "#b3363b",
+                      "value": 0.01
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "-1": {
+                        "text": "not measured",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "gnb_ues"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: UE"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "amf_registered"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: registered"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "smf_sessions"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: PDU sessions"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "upf_sessions"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: sessions"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "pcf_sessions"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: policy sessions"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "inlineEditing": false,
+        "showAdvancedTypes": true,
+        "panZoom": false,
+        "infinitePan": false,
+        "root": {
+          "type": "frame",
+          "name": "root",
+          "constraint": {
+            "horizontal": "left",
+            "vertical": "top"
+          },
+          "placement": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100,
+            "rotation": 0
+          },
+          "background": {
+            "color": {
+              "fixed": "transparent"
+            }
+          },
+          "border": {
+            "color": {
+              "fixed": "transparent"
+            }
+          },
+          "elements": [
+            {
+              "type": "rectangle",
+              "name": "UE",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 20,
+                "top": 240,
+                "width": 150,
+                "height": 60,
+                "rotation": 0
+              },
+              "background": {
+                "color": {
+                  "field": "ue_state",
+                  "fixed": "#8e8e96"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "config": {
+                "align": "center",
+                "valign": "middle",
+                "size": 17,
+                "color": {
+                  "fixed": "#ffffff"
+                },
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "UE"
+                }
+              },
+              "connections": [
+                {
+                  "path": "straight",
+                  "targetName": "gNB",
+                  "source": {
+                    "x": 1,
+                    "y": 0
+                  },
+                  "target": {
+                    "x": -1,
+                    "y": 0
+                  },
+                  "color": {
+                    "fixed": "#8e8e96"
+                  },
+                  "size": {
+                    "field": "radio_up",
+                    "fixed": 2,
+                    "min": 2,
+                    "max": 12
+                  }
+                }
+              ]
+            },
+            {
+              "type": "rectangle",
+              "name": "gNB",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 340,
+                "top": 240,
+                "width": 150,
+                "height": 60,
+                "rotation": 0
+              },
+              "background": {
+                "color": {
+                  "field": "gnb_state",
+                  "fixed": "#8e8e96"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "config": {
+                "align": "center",
+                "valign": "middle",
+                "size": 17,
+                "color": {
+                  "fixed": "#ffffff"
+                },
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "gNB"
+                }
+              },
+              "connections": [
+                {
+                  "path": "straight",
+                  "targetName": "UPF",
+                  "source": {
+                    "x": 1,
+                    "y": 0
+                  },
+                  "target": {
+                    "x": -1,
+                    "y": 0
+                  },
+                  "color": {
+                    "field": "imp_n3",
+                    "fixed": "#8e8e96"
+                  },
+                  "size": {
+                    "field": "n3_up",
+                    "fixed": 2,
+                    "min": 2,
+                    "max": 12
+                  }
+                },
+                {
+                  "path": "straight",
+                  "targetName": "AMF",
+                  "source": {
+                    "x": 0,
+                    "y": 1
+                  },
+                  "target": {
+                    "x": 0,
+                    "y": -1
+                  },
+                  "color": {
+                    "fixed": "#8e8e96"
+                  },
+                  "size": {
+                    "fixed": 2,
+                    "min": 1,
+                    "max": 10
+                  }
+                }
+              ]
+            },
+            {
+              "type": "rectangle",
+              "name": "UPF",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 660,
+                "top": 240,
+                "width": 150,
+                "height": 60,
+                "rotation": 0
+              },
+              "background": {
+                "color": {
+                  "field": "upf_state",
+                  "fixed": "#8e8e96"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "config": {
+                "align": "center",
+                "valign": "middle",
+                "size": 17,
+                "color": {
+                  "fixed": "#ffffff"
+                },
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "UPF"
+                }
+              },
+              "connections": [
+                {
+                  "path": "straight",
+                  "targetName": "DN",
+                  "source": {
+                    "x": 1,
+                    "y": 0
+                  },
+                  "target": {
+                    "x": -1,
+                    "y": 0
+                  },
+                  "color": {
+                    "field": "imp_n6",
+                    "fixed": "#8e8e96"
+                  },
+                  "size": {
+                    "field": "n6_up",
+                    "fixed": 2,
+                    "min": 2,
+                    "max": 12
+                  }
+                }
+              ]
+            },
+            {
+              "type": "rectangle",
+              "name": "DN",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 980,
+                "top": 240,
+                "width": 150,
+                "height": 60,
+                "rotation": 0
+              },
+              "background": {
+                "color": {
+                  "field": "dn_state",
+                  "fixed": "#8e8e96"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "config": {
+                "align": "center",
+                "valign": "middle",
+                "size": 17,
+                "color": {
+                  "fixed": "#ffffff"
+                },
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "nginx / iperf3"
+                }
+              }
+            },
+            {
+              "type": "rectangle",
+              "name": "AMF",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 340,
+                "top": 30,
+                "width": 150,
+                "height": 60,
+                "rotation": 0
+              },
+              "background": {
+                "color": {
+                  "field": "amf_state",
+                  "fixed": "#8e8e96"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "config": {
+                "align": "center",
+                "valign": "middle",
+                "size": 17,
+                "color": {
+                  "fixed": "#ffffff"
+                },
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "AMF"
+                }
+              },
+              "connections": [
+                {
+                  "path": "straight",
+                  "targetName": "SMF",
+                  "source": {
+                    "x": 1,
+                    "y": 0
+                  },
+                  "target": {
+                    "x": -1,
+                    "y": 0
+                  },
+                  "color": {
+                    "fixed": "#8e8e96"
+                  },
+                  "size": {
+                    "fixed": 2,
+                    "min": 1,
+                    "max": 10
+                  }
+                }
+              ]
+            },
+            {
+              "type": "rectangle",
+              "name": "SMF",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 660,
+                "top": 30,
+                "width": 150,
+                "height": 60,
+                "rotation": 0
+              },
+              "background": {
+                "color": {
+                  "field": "smf_state",
+                  "fixed": "#8e8e96"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "config": {
+                "align": "center",
+                "valign": "middle",
+                "size": 17,
+                "color": {
+                  "fixed": "#ffffff"
+                },
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "SMF"
+                }
+              },
+              "connections": [
+                {
+                  "path": "straight",
+                  "targetName": "UPF",
+                  "source": {
+                    "x": 0,
+                    "y": -1
+                  },
+                  "target": {
+                    "x": 0,
+                    "y": 1
+                  },
+                  "color": {
+                    "fixed": "#8e8e96"
+                  },
+                  "size": {
+                    "fixed": 2,
+                    "min": 1,
+                    "max": 10
+                  }
+                },
+                {
+                  "path": "straight",
+                  "targetName": "PCF",
+                  "source": {
+                    "x": 1,
+                    "y": 0
+                  },
+                  "target": {
+                    "x": -1,
+                    "y": 0
+                  },
+                  "color": {
+                    "fixed": "#8e8e96"
+                  },
+                  "size": {
+                    "fixed": 2,
+                    "min": 1,
+                    "max": 10
+                  }
+                }
+              ]
+            },
+            {
+              "type": "rectangle",
+              "name": "PCF",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 980,
+                "top": 30,
+                "width": 150,
+                "height": 60,
+                "rotation": 0
+              },
+              "background": {
+                "color": {
+                  "field": "pcf_state",
+                  "fixed": "#8e8e96"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "config": {
+                "align": "center",
+                "valign": "middle",
+                "size": 17,
+                "color": {
+                  "fixed": "#ffffff"
+                },
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "PCF"
+                }
+              }
+            },
+            {
+              "type": "text",
+              "name": "radio_title",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 180,
+                "top": 218,
+                "width": 150,
+                "height": 22,
+                "rotation": 0
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "config": {
+                "align": "center",
+                "valign": "middle",
+                "size": 14,
+                "color": {
+                  "fixed": "text"
+                },
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "radio (simulated)"
+                }
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "radio_up_value",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 180,
+                "top": 245,
+                "width": 150,
+                "height": 22,
+                "rotation": 0
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "config": {
+                "align": "center",
+                "valign": "middle",
+                "size": 15,
+                "color": {
+                  "fixed": "text"
+                },
+                "text": {
+                  "mode": "field",
+                  "field": "radio_up",
+                  "fixed": ""
+                }
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "radio_down_value",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 180,
+                "top": 274,
+                "width": 150,
+                "height": 22,
+                "rotation": 0
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "config": {
+                "align": "center",
+                "valign": "middle",
+                "size": 13,
+                "color": {
+                  "fixed": "text"
+                },
+                "text": {
+                  "mode": "field",
+                  "field": "radio_down",
+                  "fixed": ""
+                }
+              }
+            },
+            {
+              "type": "text",
+              "name": "n3_title",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 500,
+                "top": 218,
+                "width": 150,
+                "height": 22,
+                "rotation": 0
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "config": {
+                "align": "center",
+                "valign": "middle",
+                "size": 14,
+                "color": {
+                  "fixed": "text"
+                },
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "N3  GTP-U"
+                }
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "n3_up_value",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 500,
+                "top": 245,
+                "width": 150,
+                "height": 22,
+                "rotation": 0
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "config": {
+                "align": "center",
+                "valign": "middle",
+                "size": 15,
+                "color": {
+                  "fixed": "text"
+                },
+                "text": {
+                  "mode": "field",
+                  "field": "n3_up",
+                  "fixed": ""
+                }
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "n3_down_value",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 500,
+                "top": 274,
+                "width": 150,
+                "height": 22,
+                "rotation": 0
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "config": {
+                "align": "center",
+                "valign": "middle",
+                "size": 13,
+                "color": {
+                  "fixed": "text"
+                },
+                "text": {
+                  "mode": "field",
+                  "field": "n3_down",
+                  "fixed": ""
+                }
+              }
+            },
+            {
+              "type": "text",
+              "name": "n6_title",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 820,
+                "top": 218,
+                "width": 150,
+                "height": 22,
+                "rotation": 0
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "config": {
+                "align": "center",
+                "valign": "middle",
+                "size": 14,
+                "color": {
+                  "fixed": "text"
+                },
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "N6  IP"
+                }
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "n6_up_value",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 820,
+                "top": 245,
+                "width": 150,
+                "height": 22,
+                "rotation": 0
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "config": {
+                "align": "center",
+                "valign": "middle",
+                "size": 15,
+                "color": {
+                  "fixed": "text"
+                },
+                "text": {
+                  "mode": "field",
+                  "field": "n6_up",
+                  "fixed": ""
+                }
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "n6_down_value",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 820,
+                "top": 274,
+                "width": 150,
+                "height": 22,
+                "rotation": 0
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "config": {
+                "align": "center",
+                "valign": "middle",
+                "size": 13,
+                "color": {
+                  "fixed": "text"
+                },
+                "text": {
+                  "mode": "field",
+                  "field": "n6_down",
+                  "fixed": ""
+                }
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "imp_n3_value",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 500,
+                "top": 302,
+                "width": 150,
+                "height": 22,
+                "rotation": 0
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "config": {
+                "align": "center",
+                "valign": "middle",
+                "size": 15,
+                "color": {
+                  "field": "imp_n3",
+                  "fixed": "#8e8e96"
+                },
+                "text": {
+                  "mode": "field",
+                  "field": "imp_n3",
+                  "fixed": ""
+                }
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "imp_n6_value",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 820,
+                "top": 302,
+                "width": 150,
+                "height": 22,
+                "rotation": 0
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "config": {
+                "align": "center",
+                "valign": "middle",
+                "size": 15,
+                "color": {
+                  "field": "imp_n6",
+                  "fixed": "#8e8e96"
+                },
+                "text": {
+                  "mode": "field",
+                  "field": "imp_n6",
+                  "fixed": ""
+                }
+              }
+            },
+            {
+              "type": "text",
+              "name": "n2_title",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 420,
+                "top": 150,
+                "width": 100,
+                "height": 22,
+                "rotation": 0
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "config": {
+                "align": "center",
+                "valign": "middle",
+                "size": 14,
+                "color": {
+                  "fixed": "text"
+                },
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "N2  NGAP"
+                }
+              }
+            },
+            {
+              "type": "text",
+              "name": "n4_title",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 740,
+                "top": 150,
+                "width": 100,
+                "height": 22,
+                "rotation": 0
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "config": {
+                "align": "center",
+                "valign": "middle",
+                "size": 14,
+                "color": {
+                  "fixed": "text"
+                },
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "N4  PFCP"
+                }
+              }
+            },
+            {
+              "type": "text",
+              "name": "sbi_title_1",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 500,
+                "top": 35,
+                "width": 150,
+                "height": 22,
+                "rotation": 0
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "config": {
+                "align": "center",
+                "valign": "middle",
+                "size": 14,
+                "color": {
+                  "fixed": "text"
+                },
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "SBI"
+                }
+              }
+            },
+            {
+              "type": "text",
+              "name": "sbi_title_2",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 820,
+                "top": 35,
+                "width": 150,
+                "height": 22,
+                "rotation": 0
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "config": {
+                "align": "center",
+                "valign": "middle",
+                "size": 14,
+                "color": {
+                  "fixed": "text"
+                },
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "SBI"
+                }
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "amf_value",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 340,
+                "top": 94,
+                "width": 150,
+                "height": 22,
+                "rotation": 0
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "config": {
+                "align": "center",
+                "valign": "middle",
+                "size": 15,
+                "color": {
+                  "fixed": "text"
+                },
+                "text": {
+                  "mode": "field",
+                  "field": "amf_registered",
+                  "fixed": ""
+                }
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "smf_value",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 570,
+                "top": 94,
+                "width": 160,
+                "height": 22,
+                "rotation": 0
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "config": {
+                "align": "center",
+                "valign": "middle",
+                "size": 15,
+                "color": {
+                  "fixed": "text"
+                },
+                "text": {
+                  "mode": "field",
+                  "field": "smf_sessions",
+                  "fixed": ""
+                }
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "pcf_value",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 980,
+                "top": 94,
+                "width": 150,
+                "height": 22,
+                "rotation": 0
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "config": {
+                "align": "center",
+                "valign": "middle",
+                "size": 15,
+                "color": {
+                  "fixed": "text"
+                },
+                "text": {
+                  "mode": "field",
+                  "field": "pcf_sessions",
+                  "fixed": ""
+                }
+              }
+            },
+            {
+              "type": "text",
+              "name": "rtt_title",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 20,
+                "top": 310,
+                "width": 70,
+                "height": 22,
+                "rotation": 0
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "config": {
+                "align": "center",
+                "valign": "middle",
+                "size": 13,
+                "color": {
+                  "fixed": "text"
+                },
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "ping RTT"
+                }
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "rtt_value",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 90,
+                "top": 310,
+                "width": 90,
+                "height": 22,
+                "rotation": 0
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "config": {
+                "align": "center",
+                "valign": "middle",
+                "size": 15,
+                "color": {
+                  "fixed": "text"
+                },
+                "text": {
+                  "mode": "field",
+                  "field": "ping_rtt",
+                  "fixed": ""
+                }
+              }
+            },
+            {
+              "type": "text",
+              "name": "http_title",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 20,
+                "top": 334,
+                "width": 70,
+                "height": 22,
+                "rotation": 0
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "config": {
+                "align": "center",
+                "valign": "middle",
+                "size": 13,
+                "color": {
+                  "fixed": "text"
+                },
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "HTTP"
+                }
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "http_value",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 90,
+                "top": 334,
+                "width": 90,
+                "height": 22,
+                "rotation": 0
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "config": {
+                "align": "center",
+                "valign": "middle",
+                "size": 15,
+                "color": {
+                  "fixed": "text"
+                },
+                "text": {
+                  "mode": "field",
+                  "field": "http_time",
+                  "fixed": ""
+                }
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "gnb_ues_value",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 340,
+                "top": 310,
+                "width": 150,
+                "height": 22,
+                "rotation": 0
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "config": {
+                "align": "center",
+                "valign": "middle",
+                "size": 15,
+                "color": {
+                  "fixed": "text"
+                },
+                "text": {
+                  "mode": "field",
+                  "field": "gnb_ues",
+                  "fixed": ""
+                }
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "gnb_drops_value",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 340,
+                "top": 334,
+                "width": 150,
+                "height": 22,
+                "rotation": 0
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "config": {
+                "align": "center",
+                "valign": "middle",
+                "size": 15,
+                "color": {
+                  "field": "gnb_drops",
+                  "fixed": "#8e8e96"
+                },
+                "text": {
+                  "mode": "field",
+                  "field": "gnb_drops",
+                  "fixed": ""
+                }
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "upf_sessions_value",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 660,
+                "top": 310,
+                "width": 150,
+                "height": 22,
+                "rotation": 0
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "config": {
+                "align": "center",
+                "valign": "middle",
+                "size": 15,
+                "color": {
+                  "fixed": "text"
+                },
+                "text": {
+                  "mode": "field",
+                  "field": "upf_sessions",
+                  "fixed": ""
+                }
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "upf_drops_value",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 660,
+                "top": 334,
+                "width": 150,
+                "height": 22,
+                "rotation": 0
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "config": {
+                "align": "center",
+                "valign": "middle",
+                "size": 15,
+                "color": {
+                  "field": "upf_drops",
+                  "fixed": "#8e8e96"
+                },
+                "text": {
+                  "mode": "field",
+                  "field": "upf_drops",
+                  "fixed": ""
+                }
+              }
+            },
+            {
+              "type": "text",
+              "name": "legend",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 20,
+                "top": 380,
+                "width": 1110,
+                "height": 22,
+                "rotation": 0
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "config": {
+                "align": "center",
+                "valign": "middle",
+                "size": 13,
+                "color": {
+                  "fixed": "text"
+                },
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "Link rates: uplink above the line, downlink below. Line width follows the uplink rate; a red N3 or N6 line means an impairment is active."
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Average uplink packet size: tunnel overhead",
+      "description": "Shown only above 100 packets/s. With equal inner packets, N3 is about 44 B larger (GTP-U).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "interval": "5s",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "(irate(node_network_receive_bytes_total{node=\"upf\",device=\"n3\"}[20s]) / irate(node_network_receive_packets_total{node=\"upf\",device=\"n3\"}[20s])) and (irate(node_network_receive_packets_total{node=\"upf\",device=\"n3\"}[20s]) > 100)",
+          "legendFormat": "N3",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "(irate(node_network_transmit_bytes_total{node=\"upf\",device=\"n6\"}[20s]) / irate(node_network_transmit_packets_total{node=\"upf\",device=\"n6\"}[20s])) and (irate(node_network_transmit_packets_total{node=\"upf\",device=\"n6\"}[20s]) > 100)",
+          "legendFormat": "N6",
+          "refId": "B"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "decbytes"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "N3"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#2a78d6"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "N6"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#eb6834"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {}
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Packets lost in socket buffers",
+      "description": "UDP receive-buffer errors inside each function. Packets dropped by tc impairments are not counted here.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "interval": "5s",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "irate(node_netstat_Udp_RcvbufErrors{node=\"gnb\"}[20s])",
+          "legendFormat": "gNB",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "irate(node_netstat_Udp_RcvbufErrors{node=\"upf\"}[20s])",
+          "legendFormat": "UPF",
+          "refId": "B"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "pps"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "gNB"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#2a78d6"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "UPF"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#eb6834"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {}
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Uplink packets per second",
+      "description": "A gap between the two means packets did not get through the UPF.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 12,
+        "h": 8
+      },
+      "interval": "5s",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "irate(node_network_receive_packets_total{node=\"upf\",device=\"n3\"}[20s])",
+          "legendFormat": "N3",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "irate(node_network_transmit_packets_total{node=\"upf\",device=\"n6\"}[20s])",
+          "legendFormat": "N6",
+          "refId": "B"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "pps"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "N3"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#2a78d6"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "N6"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#eb6834"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {}
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Control-plane procedures since the functions started",
+      "description": "Open5GS counters. An authentication failure with cause 21 is the normal sequence-number resynchronisation.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 20,
+        "w": 12,
+        "h": 8
+      },
+      "interval": "5s",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum(fivegs_amffunction_rm_reginitreq)",
+          "legendFormat": "registration requests",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum(fivegs_amffunction_rm_reginitsucc)",
+          "legendFormat": "registrations accepted",
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum(fivegs_amffunction_amf_authreq)",
+          "legendFormat": "authentication requests",
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum(fivegs_amffunction_amf_authfail) or vector(0)",
+          "legendFormat": "authentication failures",
+          "refId": "D"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum(fivegs_pcffunction_pa_policysmassosucc)",
+          "legendFormat": "policy associations",
+          "refId": "E"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum(pfcp_sessions_active{nf=\"smf\"})",
+          "legendFormat": "PFCP sessions now",
+          "refId": "F"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "graphMode": "none",
+        "colorMode": "none"
+      }
+    },
+    {
+      "id": 6,
+      "type": "state-timeline",
+      "title": "Reachability over time",
+      "description": "1 = Prometheus can scrape the target.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 24,
+        "h": 8
+      },
+      "interval": "5s",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "up",
+          "legendFormat": "{{job}} {{nf}}{{node}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#b3363b",
+                "value": null
+              },
+              {
+                "color": "#2e7d4f",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showValue": "never",
+        "legend": {
+          "showLegend": false
+        }
+      }
+    }
+  ]
+}

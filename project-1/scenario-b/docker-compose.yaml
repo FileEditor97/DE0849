@@ -309,6 +309,19 @@ services:
         while grep -q 'n4:' /proc/net/dev && kill -0 $$p 2>/dev/null; do sleep 5; done
         kill $$p 2>/dev/null; exit 1
 
+  gnb-node:
+    image: ${NODE_EXPORTER_IMAGE}
+    container_name: scenario-b-gnb-node
+    restart: unless-stopped
+    network_mode: "service:gnb"
+    depends_on: [gnb]
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        /bin/node_exporter --web.listen-address=10.20.1.10:9100 --collector.disable-defaults --collector.netdev --collector.netstat & p=$$!
+        while grep -q 'ran:' /proc/net/dev && kill -0 $$p 2>/dev/null; do sleep 5; done
+        kill $$p 2>/dev/null; exit 1
+
 # internal: no route out of these networks, so nothing can bypass the 5G path through the host.
 # n6 is not internal: Docker would drop the UE addresses (10.45.x) carried on it without NAT.
 networks:
