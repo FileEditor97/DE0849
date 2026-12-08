@@ -1,0 +1,11 @@
+rep=3
+location=n6
+kind=rate
+udp_rate=30M
+ue_ip=10.45.0.4
+direction=uplink
+condition=uplink on n6 (upf egress): tbf rate 20mbit burst 32kbit latency 50ms
+start_utc=2026-12-08T15:03:02Z
+tcp_attempts=1
+udp_attempts=1
+end_utc=2026-12-08T15:03:30Z

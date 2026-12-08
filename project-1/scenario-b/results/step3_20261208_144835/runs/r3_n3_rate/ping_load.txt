@@ -1,0 +1,31 @@
+PING 10.20.6.20 (10.20.6.20) 56(84) bytes of data.
+64 bytes from 10.20.6.20: icmp_seq=1 ttl=63 time=51.1 ms
+64 bytes from 10.20.6.20: icmp_seq=2 ttl=63 time=51.0 ms
+64 bytes from 10.20.6.20: icmp_seq=3 ttl=63 time=51.0 ms
+64 bytes from 10.20.6.20: icmp_seq=4 ttl=63 time=51.2 ms
+64 bytes from 10.20.6.20: icmp_seq=7 ttl=63 time=52.3 ms
+64 bytes from 10.20.6.20: icmp_seq=8 ttl=63 time=50.8 ms
+64 bytes from 10.20.6.20: icmp_seq=9 ttl=63 time=51.3 ms
+64 bytes from 10.20.6.20: icmp_seq=12 ttl=63 time=50.7 ms
+64 bytes from 10.20.6.20: icmp_seq=13 ttl=63 time=51.2 ms
+64 bytes from 10.20.6.20: icmp_seq=14 ttl=63 time=51.1 ms
+64 bytes from 10.20.6.20: icmp_seq=18 ttl=63 time=52.3 ms
+64 bytes from 10.20.6.20: icmp_seq=19 ttl=63 time=52.8 ms
+64 bytes from 10.20.6.20: icmp_seq=20 ttl=63 time=51.6 ms
+64 bytes from 10.20.6.20: icmp_seq=21 ttl=63 time=51.6 ms
+64 bytes from 10.20.6.20: icmp_seq=22 ttl=63 time=49.4 ms
+64 bytes from 10.20.6.20: icmp_seq=23 ttl=63 time=51.5 ms
+64 bytes from 10.20.6.20: icmp_seq=25 ttl=63 time=51.3 ms
+64 bytes from 10.20.6.20: icmp_seq=26 ttl=63 time=51.1 ms
+64 bytes from 10.20.6.20: icmp_seq=27 ttl=63 time=51.6 ms
+64 bytes from 10.20.6.20: icmp_seq=29 ttl=63 time=52.3 ms
+64 bytes from 10.20.6.20: icmp_seq=30 ttl=63 time=51.7 ms
+64 bytes from 10.20.6.20: icmp_seq=32 ttl=63 time=51.2 ms
+64 bytes from 10.20.6.20: icmp_seq=33 ttl=63 time=51.0 ms
+64 bytes from 10.20.6.20: icmp_seq=34 ttl=63 time=49.3 ms
+64 bytes from 10.20.6.20: icmp_seq=35 ttl=63 time=51.2 ms
+64 bytes from 10.20.6.20: icmp_seq=39 ttl=63 time=50.6 ms
+
+--- 10.20.6.20 ping statistics ---
+40 packets transmitted, 26 received, 35% packet loss, time 7874ms
+rtt min/avg/max/mdev = 49.254/51.232/52.805/0.750 ms

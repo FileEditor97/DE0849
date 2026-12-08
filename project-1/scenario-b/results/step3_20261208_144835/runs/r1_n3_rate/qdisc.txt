@@ -1,0 +1,6 @@
+qdisc tbf 800b: root refcnt 4 rate 20Mbit burst 4Kb lat 50ms 
+ Sent 50349795 bytes 35124 pkt (dropped 10340, overlimits 114747 requeues 0) 
+ backlog 0b 0p requeues 0
+qdisc noqueue 0: root refcnt 2 
+ Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+ backlog 0b 0p requeues 0

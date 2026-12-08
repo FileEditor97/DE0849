@@ -1,0 +1,6 @@
+qdisc noqueue 0: root refcnt 2 
+ Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+ backlog 0b 0p requeues 0
+qdisc netem 8014: root refcnt 4 limit 100000 delay 50ms seed 5030571367268193043
+ Sent 90273219 bytes 64646 pkt (dropped 0, overlimits 0 requeues 0) 
+ backlog 198b 3p requeues 0
