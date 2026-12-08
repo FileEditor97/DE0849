@@ -2,6 +2,10 @@
 
 Deployment, traffic analysis, monitoring and measurements of a 5G standalone lab (Open5GS, UERANSIM).
 
+## Topology
+
+![Scenario B topology](docs/scenario-b-topology.drawio.png)
+
 ## Results
 - [Step 1 verification](docs/step1_verification.txt)
 - [Step 2: traffic and protocol analysis](docs/step2_analysis.md)

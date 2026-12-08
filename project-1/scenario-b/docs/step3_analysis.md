@@ -123,7 +123,7 @@ sample (about 2 expected). Captures are in `runs/r1_*/` (in `step3_raw.zip`).
 
 ## 7. Dashboard and temporal relationship
 
-![Grafana during the run](grafana_20261208_144835.png)
+![Grafana during the run](grafana_full_test.png)
 
 - The impairment timeline shows the 6 conditions in each of the 3 repetitions.
 - RTT and HTTP response time rise during the delay conditions; retransmissions rise during the loss conditions.

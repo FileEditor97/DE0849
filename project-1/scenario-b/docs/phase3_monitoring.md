@@ -11,7 +11,7 @@ Run on 2026-12-08 on the lab VM. Raw output: [monitoring_metrics_sample.txt](mon
 the new namespace, all four UE and UPF exporter and probe targets were up, and both probes succeeded.
 
 ## Dashboard evidence
-![Grafana dashboard during verify.sh](grafana_20261208_132509.png)
+![Grafana dashboard during verify.sh](grafana_light_usage_test.png)
 
 Corrected dashboard (5 s rates, UTC) during `verify.sh` at 13:25:
 

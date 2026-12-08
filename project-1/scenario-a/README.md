@@ -47,7 +47,7 @@ between the scenarios with care.
 ## Networking
 ### Topology
 
-![Scenario A topology](images/scenario-a-topology.drawio.png)
+![Scenario A topology](docs/scenario-a-topology.drawio.png)
 
 ### Links
 
