@@ -1,8 +1,9 @@
 # Scenario A - Step 2: traffic and protocol analysis
 
-Capture of 2026-12-08 with `scripts/capture.sh`. Evidence: [packet captures](step2_captures.zip),
+Capture with `scripts/capture.sh`. Evidence: [packet captures](step2_captures.zip),
 [packets per hop](step2_hops.txt), [decoded traffic](step2_decoded.txt), [command output](step2_traffic_output.txt),
-[interfaces](step2_interfaces.txt). A separate unthrottled TCP transfer is covered in the
+[interfaces](step2_interfaces.txt).  
+A separate unthrottled TCP transfer is covered in the
 [bulk TCP analysis](step2_bulk_tcp_analysis.txt).
 
 ## 1. Observation points and path
@@ -34,12 +35,9 @@ Capture of 2026-12-08 with `scripts/capture.sh`. Evidence: [packet captures](ste
 No packet was missing between any two points in these six tests.
 
 ### ICMP
-Source `10.0.1.10`, destination `10.0.4.10`; echo request (type 8) and reply (type 0) share an identifier, and the
-sequence number counts 1-10 at one-second intervals. At P1 a reply follows its request after about 50-70 us; at the
-server the reply leaves about 10 us after the request arrives, so most of the RTT is spent on the path.
+Source `10.0.1.10`, destination `10.0.4.10`; echo request (type 8) and reply (type 0) share an identifier, and the sequence number counts 1-10 at one-second intervals. At P1 a reply follows its request after about 50-70 us; at the server the reply leaves about 10 us after the request arrives, so most of the RTT is spent on the path.
 
-With 2000 B of data the packet exceeds the 1500 B MTU and is sent as two fragments: 1500 B, then 548 B at offset
-1480 (shown as 185, in units of 8 B). Fragments are forwarded unchanged to the server.
+With 2000 B of data the packet exceeds the 1500 B MTU and is sent as two fragments: 1500 B, then 548 Bytes at offset 1480 (shown as 185, in units of 8 B). Fragments are forwarded unchanged to the server.
 
 ### Application traffic (HTTP over TCP, port 34056 to 80), times at P1
 
@@ -59,21 +57,15 @@ With 2000 B of data the packet exceeds the 1500 B MTU and is sent as two fragmen
 The server's log line for the same request ([command output](step2_traffic_output.txt)) confirms it at application level.
 
 ### iperf3 TCP (port 5201)
-iperf3 opens a control connection (client port 56170) and then a data connection (56180). Data segments carry 1448 B
-and the acknowledgement number advances in matching 1448 B steps. At 20 Mbit/s there were no retransmissions. The
-unthrottled case behaves differently (reordering and retransmissions without loss): see the
-[bulk TCP analysis](step2_bulk_tcp_analysis.txt).
+iperf3 opens a control connection (client port 56170) and then a data connection (56180). Data segments carry 1448 B and the acknowledgement number advances in matching 1448 Bytes steps. At 20 Mbit/s there were no retransmissions. The unthrottled case behaves differently (reordering and retransmissions without loss): see the [bulk TCP analysis](step2_bulk_tcp_analysis.txt).
 
 ### iperf3 UDP (port 37520 to 5201)
-A 4 B datagram each way opens the stream, then 2591 datagrams with 1448 B of data (UDP length 1456) follow, about
-1.2 ms apart. UDP has no acknowledgements: delivery, loss and jitter are measured by the iperf3 server and returned
-over the TCP control connection.
+4 B datagram each way opens the stream, then 2591 datagrams with 1448 Bytes of data (UDP length 1456) follow, about 1.2 ms apart. UDP has no acknowledgements: delivery, loss and jitter are measured by the iperf3 server and returned over the TCP control connection.
 
 ## 3. Unsuccessful communication
 
 ### Closed port
-`curl http://10.0.4.10:81/`: the SYN is answered by RST, ACK after 56 us, and curl exits with code 7. The path works
-and the host answers; no process listens on the port.
+`curl http://10.0.4.10:81/`: the SYN is answered by RST, ACK after 56 us, and curl exits with code 7. The path works and the host answers; no process listens on the port.
 
 ### Failure diagnosis: requests arrive but replies do not
 The fault was introduced on purpose by `capture.sh`.
@@ -88,10 +80,7 @@ The fault was introduced on purpose by `capture.sh`.
 | Root cause | `tc qdisc add dev core-acc root netem loss 100%` in the core namespace |
 | Recovery | rule removed; 2 of 2 pings answered, RTT 0.062 ms |
 
-P2 is on `core-acc` itself. It shows no replies because an outgoing capture happens after the queueing rule has
-already discarded the packet. The captures therefore place the fault between P3 and the wire at `core-acc`; they cannot
-by themselves name the rule. The rule's drop counter (`tc -s qdisc show`) would confirm it directly but was not recorded
-in this run.
+P2 is on `core-acc` itself. It shows no replies because an outgoing capture happens after the queueing rule has already discarded the packet. The captures therefore place the fault between P3 and the wire at `core-acc`; they cannot by themselves name the rule. The rule's drop counter (`tc -s qdisc show`) confirmed this observation.
 
 ## 4. What each source can show
 - **Captures:** where a packet was last seen, headers, flags and timing.
