@@ -1,0 +1,13 @@
+Open5GS daemon v2.8.0
+
+12/08 00:17:28.557: [app] INFO: Configuration: '/config/nssf.yaml' (../lib/app/ogs-init.c:144)
+12/08 00:17:28.560: [sbi] INFO: Setup NF EndPoint(addr) [10.20.4.11:7777] (../lib/sbi/context.c:499)
+12/08 00:17:28.560: [sbi] INFO: NF Service [nnssf-nsselection] (../lib/sbi/context.c:2012)
+12/08 00:17:28.560: [sbi] INFO: nghttp2_server() [http://10.20.4.18]:7777 (../lib/sbi/nghttp2-server.c:454)
+12/08 00:17:28.560: [app] INFO: NSSF initialize...done (../src/nssf/app.c:31)
+12/08 00:17:28.561: [sbi] WARNING: Couldn't connect to server (7): Failed to connect to 10.20.4.11 port 7777: Connection refused (../lib/sbi/client.c:767)
+12/08 00:17:28.561: [sbi] WARNING: ogs_sbi_client_handler() failed [-1] (../lib/sbi/path.c:62)
+12/08 00:17:39.561: [sbi] WARNING: [c09e1202-f29c-41f1-841f-411e94bc60d4] Retry registration with NRF (../lib/sbi/nf-sm.c:282)
+12/08 00:17:39.563: [sbi] INFO: [c09e1202-f29c-41f1-841f-411e94bc60d4] NF registered [Heartbeat:10s] (../lib/sbi/nf-sm.c:368)
+12/08 00:17:39.564: [sbi] INFO: Setup NF EndPoint(addr) [10.20.4.10:7777] (../lib/sbi/nnrf-handler.c:1113)
+12/08 00:17:39.564: [sbi] INFO: [c72d1e42-f29c-41f1-9462-0580790909bb] Subscription created until 2026-12-09T00:17:39.563916+00:00 [duration:86400000000,validity:86400.000000,patch:43200.000000] (../lib/sbi/nnrf-handler.c:1032)

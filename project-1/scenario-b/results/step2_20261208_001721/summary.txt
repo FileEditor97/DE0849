@@ -1,0 +1,130 @@
+Scenario B - Step 2 capture 20261208_001721 (mode: all)
+
+== Network scenario-b-ran
+template parsing error: template: :1: unterminated quoted string
+-- host ports of br-ran
+veth371eae6@if3  UP             02:ca:10:03:b2:25 <BROADCAST,MULTICAST,UP,LOWER_UP> 
+vethb1c9b52@if2  UP             86:9d:54:27:10:96 <BROADCAST,MULTICAST,UP,LOWER_UP> 
+== Network scenario-b-n2
+template parsing error: template: :1: unterminated quoted string
+-- host ports of br-n2
+veth152e00a@if2  UP             5a:35:f3:1a:f9:c0 <BROADCAST,MULTICAST,UP,LOWER_UP> 
+veth0d77c7e@if4  UP             ce:31:77:44:4b:d8 <BROADCAST,MULTICAST,UP,LOWER_UP> 
+== Network scenario-b-n3
+template parsing error: template: :1: unterminated quoted string
+-- host ports of br-n3
+veth46bcc07@if3  UP             36:08:04:0d:0a:05 <BROADCAST,MULTICAST,UP,LOWER_UP> 
+vethece2d97@if2  UP             b6:7c:a9:08:bc:54 <BROADCAST,MULTICAST,UP,LOWER_UP> 
+== Network scenario-b-sbi
+template parsing error: template: :1: unterminated quoted string
+-- host ports of br-sbi
+veth62583d7@if2  UP             b2:ad:a1:b0:be:28 <BROADCAST,MULTICAST,UP,LOWER_UP> 
+vethc9df427@if2  UP             ae:fe:6c:af:08:ba <BROADCAST,MULTICAST,UP,LOWER_UP> 
+veth85265e2@if2  UP             66:ff:37:e5:4a:3c <BROADCAST,MULTICAST,UP,LOWER_UP> 
+vethcbd7038@if2  UP             ae:c0:b0:20:ee:ed <BROADCAST,MULTICAST,UP,LOWER_UP> 
+veth59fc5eb@if2  UP             fa:8f:b3:6c:3a:e0 <BROADCAST,MULTICAST,UP,LOWER_UP> 
+vethdc9a7dc@if2  UP             f6:2b:41:e1:84:9e <BROADCAST,MULTICAST,UP,LOWER_UP> 
+vethedaa7fd@if2  UP             ce:80:b1:8f:7c:64 <BROADCAST,MULTICAST,UP,LOWER_UP> 
+vethb6d276f@if2  UP             a6:e4:2d:51:33:68 <BROADCAST,MULTICAST,UP,LOWER_UP> 
+vethb8ded16@if2  UP             a2:5d:0b:cb:52:bb <BROADCAST,MULTICAST,UP,LOWER_UP> 
+vethc98fbc0@if3  UP             4a:76:55:b7:02:e9 <BROADCAST,MULTICAST,UP,LOWER_UP> 
+veth0fad1f0@if3  UP             2a:a9:67:a4:8b:72 <BROADCAST,MULTICAST,UP,LOWER_UP> 
+== Network scenario-b-n4
+template parsing error: template: :1: unterminated quoted string
+-- host ports of br-n4
+veth8b2d710@if4  UP             ba:73:53:fa:02:43 <BROADCAST,MULTICAST,UP,LOWER_UP> 
+veth0d4ae7b@if2  UP             ee:ed:e5:58:15:a5 <BROADCAST,MULTICAST,UP,LOWER_UP> 
+== Network scenario-b-n6
+template parsing error: template: :1: unterminated quoted string
+-- host ports of br-n6
+veth5e368c3@if2  UP             26:fe:cc:33:c9:42 <BROADCAST,MULTICAST,UP,LOWER_UP> 
+veth13acb80@if2  UP             82:4c:9c:02:43:9e <BROADCAST,MULTICAST,UP,LOWER_UP> 
+vethedf5e6c@if2  UP             16:27:80:1d:56:3c <BROADCAST,MULTICAST,UP,LOWER_UP> 
+
+== Container interfaces (name@ifN: N is the index of the host-side veth)
+  host 55: veth5e368c3@if2
+  host 59: veth13acb80@if2
+  host 60: veth62583d7@if2
+  host 178: vethc9df427@if2
+  host 179: veth85265e2@if2
+  host 180: vethcbd7038@if2
+  host 181: veth59fc5eb@if2
+  host 182: vethdc9a7dc@if2
+  host 183: vethedaa7fd@if2
+  host 184: vethb6d276f@if2
+  host 185: vethb8ded16@if2
+  host 186: vethedf5e6c@if2
+  host 187: veth46bcc07@if3
+  host 188: veth8b2d710@if4
+  host 189: veth0d4ae7b@if2
+  host 190: vethc98fbc0@if3
+  host 191: veth152e00a@if2
+  host 192: veth0fad1f0@if3
+  host 193: vethece2d97@if2
+  host 194: veth371eae6@if3
+  host 195: veth0d77c7e@if4
+  host 196: vethb1c9b52@if2
+-- ue
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000
+2: ran@if196: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default 
+3: uesimtun0: <POINTOPOINT,PROMISC,NOTRAILERS,UP,LOWER_UP> mtu 1400 qdisc fq_codel state UNKNOWN mode DEFAULT group default qlen 500
+-- gnb
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000
+2: n3@if193: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default 
+3: ran@if194: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default 
+4: n2@if195: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default 
+-- amf
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000
+2: n2@if191: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default 
+3: sbi@if192: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default 
+-- smf
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000
+2: n4@if189: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default 
+3: sbi@if190: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default 
+-- upf
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000
+2: n6@if186: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default 
+3: n3@if187: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default 
+4: n4@if188: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default 
+5: ogstun: <POINTOPOINT,MULTICAST,NOARP,UP,LOWER_UP> mtu 1500 qdisc fq_codel state UP mode DEFAULT group default qlen 500
+-- nginx
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN qlen 1000
+2: n6@if55: <BROADCAST,MULTICAST,UP,LOWER_UP,M-DOWN> mtu 1500 qdisc noqueue state UP 
+-- iperf3
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000
+2: n6@if59: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default 
+
+== Packets per file (captured / dropped by kernel)
+startup/p1_ran.pcap                                 62 / 0
+startup/p2_n2.pcap                                  46 / 0
+startup/p3_n3.pcap                                  26 / 0
+startup/p4_n4.pcap                                  50 / 0
+startup/sbi.pcap                                  1760 / 0
+traffic/http_p1_ran.pcap                            20 / 0
+traffic/http_p3_n3.pcap                             12 / 0
+traffic/http_p5_n6.pcap                             12 / 0
+traffic/http_p6_nginx.pcap                          12 / 0
+traffic/http_ue-tun.pcap                            12 / 0
+traffic/icmp-1000_p1_ran.pcap                       27 / 0
+traffic/icmp-1000_p3_n3.pcap                        10 / 0
+traffic/icmp-1000_p5_n6.pcap                        10 / 0
+traffic/icmp-1000_p6_nginx.pcap                     10 / 0
+traffic/icmp-1000_ue-tun.pcap                       11 / 0
+traffic/icmp_p1_ran.pcap                            47 / 0
+traffic/icmp_p3_n3.pcap                             24 / 0
+traffic/icmp_p5_n6.pcap                             24 / 0
+traffic/icmp_p6_nginx.pcap                          24 / 0
+traffic/icmp_ue-tun.pcap                            21 / 0
+traffic/tcp_p1_ran.pcap                           7549 / 0
+traffic/tcp_p3_n3.pcap                            7531 / 0
+traffic/tcp_p5_n6.pcap                            7528 / 0
+traffic/tcp_p7_iperf3.pcap                        7528 / 0
+traffic/tcp_ue-tun.pcap                           7531 / 0
+traffic/udp_p1_ran.pcap                           2825 / 0
+traffic/udp_p3_n3.pcap                            2812 / 0
+traffic/udp_p5_n6.pcap                            2812 / 0
+traffic/udp_p7_iperf3.pcap                        2812 / 0
+traffic/udp_ue-tun.pcap                           2811 / 0
+
+Note: veth offloads are left enabled, so checksums may look wrong and TCP segments
+may appear larger than the MTU in captures.

@@ -1,0 +1,14 @@
+$ iperf3 -c 10.20.6.21 -t 3 -b 20M
+Connecting to host 10.20.6.21, port 5201
+[  5] local 10.45.0.2 port 40364 connected to 10.20.6.21 port 5201
+[ ID] Interval           Transfer     Bitrate         Retr  Cwnd
+[  5]   0.00-1.00   sec  2.50 MBytes  21.0 Mbits/sec    5   90.8 KBytes       
+[  5]   1.00-2.00   sec  2.38 MBytes  19.9 Mbits/sec    0    108 KBytes       
+[  5]   2.00-3.00   sec  2.38 MBytes  19.9 Mbits/sec    0    122 KBytes       
+- - - - - - - - - - - - - - - - - - - - - - - - -
+[ ID] Interval           Transfer     Bitrate         Retr
+[  5]   0.00-3.00   sec  7.25 MBytes  20.3 Mbits/sec    5             sender
+[  5]   0.00-3.00   sec  7.25 MBytes  20.3 Mbits/sec                  receiver
+
+iperf Done.
+exit code: 0
