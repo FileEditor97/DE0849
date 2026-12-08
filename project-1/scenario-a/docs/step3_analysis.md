@@ -72,6 +72,10 @@ The UDP test under delay showed no backlog drops. A likely reason for the TCP dr
 
 At 20 Mbit/s, the separate capture shows no missing segments under delay, and under loss every missing segment sent again (57 of 57 and 42 of 42): [step3_tcp_evidence.csv](step3_tcp_evidence.csv).
 
+![Duplicate ACKs and retransmissions under 1 % loss](ws_tcp_loss.png)
+
+*Wireshark, UE side, 1 % loss on access-core (3 s transfer at 20 Mbit/s, first repetition): the server repeats the same acknowledgement number and the UE resends the missing segment.*
+
 ## Limitations
 - Everything runs on one 3-CPU virtual machine; baseline TCP throughput reflects this host, not a network link.
 - Other containers were running, idle, during the run.

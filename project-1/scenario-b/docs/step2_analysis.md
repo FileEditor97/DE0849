@@ -44,6 +44,10 @@ Bridge and veth mapping, from [step2_interfaces.txt](step2_interfaces.txt) (coll
 | 44.092 | SCTP INIT, INIT-ACK, COOKIE-ECHO, COOKIE-ACK | P2 |
 | 44.094 | NG Setup Request and Response | P2; gNB log `NG Setup procedure is successful` |
 
+![PFCP on N4](ws_n4_pfcp.png)
+
+*Wireshark, N4: three association requests answered by "port unreachable", then the association, heartbeats, and the session establishment and modification of section 2.3.*
+
 ### 2.2 Registration
 | Time | From -> to | Message / request | Interface | Evidence |
 |---|---|---|---|---|
@@ -63,6 +67,10 @@ Bridge and veth mapping, from [step2_interfaces.txt](step2_interfaces.txt) (coll
 | 52.602 | UE -> AMF | Registration complete | N2 / NAS | P2; AMF log |
 
 Request to accept: **22.4 ms**. NAS is readable in the capture because ciphering is 5G-EA0 (none), a lab setting; integrity is protected (algorithm 2). No SQN resynchronisation occurred here: the network sent SQN `0x61`, above the UE's stored `0`, so it was accepted. In Step 1 the network sent SQN `0` against a UE value of `0`, which is not fresh, and a resynchronisation followed.
+
+![NGAP and NAS messages on N2](ws_n2_registration.png)
+
+*Wireshark, N2: NG Setup, registration and PDU session messages. The expanded registration request carries the test subscriber identity with the null protection scheme, so it is readable.*
 
 ### 2.3 PDU session: from request to forwarding state
 | Time | From -> to | Message / request | Interface | Evidence |
@@ -93,6 +101,14 @@ Each user packet is carried as `outer IP (gNB <-> UPF) / UDP 2152 / GTP-U + PDU 
 Overhead is 44 bytes: 20 IP + 8 UDP + 16 GTP-U (8 base, 4 optional fields, 4 PDU session container). A ping is 142 bytes on N3 and 98 bytes on N6.
 The inner packet is only payload to the outer network, so the UE keeps address 10.45.0.2 while transport between gNB and UPF uses 10.20.3.x.
 
+![Ping inside GTP-U on N3](ws_gtpu_n3.png)
+
+*N3: 142 bytes, outer addresses 10.20.3.10 to 10.20.3.14, UDP 2152, TEID 0x00007b00, inner packet from 10.45.0.2.*
+
+![The same ping on N6](ws_ping_n6.png)
+
+*N6: the same packet (identification 0xcd9d) without the tunnel, 98 bytes, TTL one lower.*
+
 ### N4 (PFCP)
 Association setup, session establishment and session modification (section 2). PFCP programs the UPF's forwarding rules and carries none of the UE's HTTP, TCP or UDP data.
 
@@ -107,6 +123,10 @@ Association setup, session establishment and session modification (section 2). P
 No `nnrf-disc` requests appear in the decoded list: discovery is delegated to the SCP.
 
 SBI traffic is signalling between core functions. It carries no UE application payload.
+
+![Service requests between core functions](ws_sbi.png)
+
+*Wireshark, SBI decoded as HTTP/2: authentication and subscriber-data requests. Each appears twice, to the SCP (10.20.4.11) and from the SCP to the destination function.*
 
 ## 4. User traffic
 
@@ -184,6 +204,14 @@ These counters belong to this run's UPF namespace: `NoPorts = 3` matches the thr
 **Impact.** No data was lost to the application; the achieved rate stayed at the 20 Mbit/s limit.
 
 **Not tested.** A larger socket buffer (`net.core.rmem_max` / `rmem_default`) as a correction. This also affects Step 3: some retransmissions belong to the baseline and must not be attributed to an impairment.
+
+![Five segments sent and resent on N3](ws_loss_n3.png)
+
+*N3: frames 2546-2550 are the five originals; they are resent as frames 2554, 2556, 2558, 2559 and 2562. The first resend follows its original by 18.1 ms here (20.6 ms measured at the UE, which sent the original earlier).*
+
+![The segments arriving once on N6](ws_loss_n6.png)
+
+*N6: the segments arrive only once. Wireshark flags four as retransmissions; the fifth (frame 2551, sequence 2490090) arrived first and is not flagged.*
 
 ## 6. How the evidence shows working or failed communication
 
