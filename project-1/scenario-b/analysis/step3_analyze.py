@@ -39,9 +39,12 @@ TABLE = [("ping_loss_pct", "Ping loss %"), ("rtt_avg_ms", "RTT ms"), ("tcp_mbps"
          ("udp_jitter_ms", "UDP jitter ms"), ("http_success_pct", "HTTP ok %"), ("http_connect_ms", "HTTP connect ms"),
          ("http_total_ms", "HTTP total ms"), ("http_total_max_ms", "HTTP worst ms"),
          ("http_size_bytes", "HTTP size B")]
-DROPS = [("tcp_netem_drop_pct", "dropped by tc, TCP test %"), ("udp_netem_drop_pct", "dropped by tc, UDP test %"),
-         ("tcp_upf_rcvbuf", "UPF buffer drops, TCP"), ("tcp_gnb_rcvbuf", "gNB buffer drops, TCP"),
-         ("udp_upf_rcvbuf", "UPF buffer drops, UDP"), ("udp_gnb_rcvbuf", "gNB buffer drops, UDP")]
+DROPS = [("tcp_retransmits", "TCP retr."), ("tcp_netem_drops", "dropped by tc"), ("tcp_gnb_rcvbuf", "gNB buffer drops"),
+         ("tcp_upf_rcvbuf", "UPF buffer drops"), ("tcp_netem_drop_pct", "dropped by tc %")]
+UDP_DROPS = [("udp_loss_pct", "UDP loss %"), ("udp_netem_drop_pct", "dropped by tc %"),
+             ("udp_gnb_rcvbuf", "gNB buffer drops"), ("udp_upf_rcvbuf", "UPF buffer drops")]
+LOADED = [("load_rtt_avg_ms", "RTT ms"), ("load_ping_loss_pct", "ping loss %"), ("load_http_success_pct", "HTTP ok %"),
+          ("load_http_total_ms", "HTTP total ms"), ("load_http_total_max_ms", "HTTP worst ms")]
 
 
 def read_kv(path):
@@ -118,6 +121,7 @@ def parse_counters(path, location):
         dropped = delta.get((test, location, "qdisc_dropped"))
         if sent is not None and dropped is not None and sent + dropped > 0:
             out[f"{test}_netem_drop_pct"] = 100 * dropped / (sent + dropped)
+            out[f"{test}_netem_drops"] = dropped
     return out
 
 
@@ -158,6 +162,10 @@ def load(out_dir):
         row.update(parse_http(run_dir / "http.csv"))
         row.update(parse_tcp(run_dir / "tcp.json"))
         row.update(parse_udp(run_dir / "udp.json"))
+        row.update(tcp_attempts=int(meta.get("tcp_attempts", 1)), udp_attempts=int(meta.get("udp_attempts", 1)))
+        if (run_dir / "ping_load.txt").exists():     # probes sent while the UDP test loaded the link
+            row.update({f"load_{k}": v for k, v in parse_ping(run_dir / "ping_load.txt").items()})
+            row.update({f"load_{k}": v for k, v in parse_http(run_dir / "http_load.csv").items()})
         row.update(parse_counters(run_dir / "counters.csv", meta["location"]))
         runs.append(row)
         t = transit(run_dir, meta)
@@ -254,7 +262,10 @@ def main():
     text += ["", "## Measurements", "", md_table(runs, TABLE), "",
              "## Where packets were dropped", "",
              "Buffer drops are `Udp: RcvbufErrors` inside the gNB and UPF, separate from the tc impairment.", "",
-             md_table(runs, DROPS), ""]
+             "TCP test:", "", md_table(runs, DROPS), "", "UDP test:", "", md_table(runs, UDP_DROPS), ""]
+    if "load_rtt_avg_ms" in runs:
+        text += ["## Under load", "", "Ping and HTTP sent while the UDP test was running.", "",
+                 md_table(runs, LOADED), ""]
     if not paths.empty:
         paths.to_csv(out / "transit.csv", index=False)
         text += ["## Packet-capture correlation (first repetition)", "",
@@ -265,6 +276,10 @@ def main():
             text.append(f"| {name} | {r.requests_ue} | {r.requests_n3} | {r.requests_n6} | "
                         f"{r.ue_to_n3_ms:.3f} | {r.n3_to_n6_ms:.3f} |")
         text.append("")
+    retried = [f"- rep {r.rep}, {r.kind} {r.location}: {t} test needed a second attempt"
+               for r in runs.itertuples() for t in ("tcp", "udp") if getattr(r, f"{t}_attempts") > 1]
+    if retried:
+        text += ["## Repeated tests", ""] + retried + [""]
     if errors:
         text += ["## Failed tests", ""] + errors + [""]
     text += ["![Plots](plots.png)", ""]

@@ -85,14 +85,36 @@ counters() {
   done
 }
 
-iperf_run() { # <output file> <iperf3 args...>
-  local file=$1 try; shift
+# Ping and HTTP while iperf3 is loading the link: what an application would notice
+loaded_probes() { # <run dir>
+  sleep 1
+  ue ping -c $(((DURATION - 2) * 5)) -i 0.2 -W 2 "$APP" >"$1/ping_load.txt" 2>&1 &
+  ue sh -c 'i=0; while [ $i -lt '"$((DURATION - 2))"' ]; do i=$((i+1))
+      curl -s -o /dev/null --max-time 5 -w "%{http_code},%{time_connect},%{time_starttransfer},%{time_total},%{size_download},%{exitcode}
+" http://'"$APP"'/
+      sleep 1
+    done' >"$1/http_load.csv" 2>&1
+  wait
+}
+
+# One iperf3 test with its drop counters. A failed attempt (e.g. a lost setup packet) is repeated once,
+# and only the counters of the attempt that is kept are recorded.
+iperf_run() { # <tcp|udp> <run dir> <iperf3 args...>
+  local test=$1 dir=$2 try before after probes=; shift 2
   for try in 1 2; do
-    docker exec scenario-b-ue timeout $((DURATION + 30)) iperf3 -c "$PERF" -t "$DURATION" -J --connect-timeout 5000 "$@" >"$file" 2>&1
-    grep -q '"error"' "$file" || return 0
-    say "    iperf3 error (try $try): $(grep '"error"' "$file")"
-    sleep 8
+    before=$(counters "$test" before)
+    if [[ $test == udp ]]; then loaded_probes "$dir" & probes=$!; fi
+    docker exec scenario-b-ue timeout $((DURATION + 30)) iperf3 -c "$PERF" -t "$DURATION" -J --connect-timeout 5000 "$@" >"$dir/$test.json" 2>&1
+    after=$(counters "$test" after)
+    [[ -n $probes ]] && wait "$probes"
+    grep -q '"error"' "$dir/$test.json" || break
+    say "    iperf3 $test error (try $try): $(grep '"error"' "$dir/$test.json" | tr -s ' 	' ' ')"
+    [[ $try -eq 2 ]] || sleep 8
   done
+  printf '%s
+%s
+' "$before" "$after" >>"$dir/counters.csv"
+  echo "${test}_attempts=$try" >>"$dir/meta.txt"
 }
 
 run_condition() { # <rep> <location> <kind>
@@ -129,14 +151,9 @@ run_condition() { # <rep> <location> <kind>
   counters http after >>"$dir/counters.csv"
   stop_caps
 
-  counters tcp before >>"$dir/counters.csv"
-  iperf_run "$dir/tcp.json"
-  counters tcp after >>"$dir/counters.csv"
+  iperf_run tcp "$dir"
   sleep 3
-
-  counters udp before >>"$dir/counters.csv"
-  iperf_run "$dir/udp.json" -u -b "$UDP_RATE"
-  counters udp after >>"$dir/counters.csv"
+  iperf_run udp "$dir" -u -b "$UDP_RATE"
 
   nsenter -t "$(pid_of gnb)" -n tc -s qdisc show dev n3 >"$dir/qdisc.txt"
   nsenter -t "$(pid_of upf)" -n tc -s qdisc show dev n6 >>"$dir/qdisc.txt"
