@@ -1,0 +1,8 @@
+location,kind,sent,arrived,missing,sent_again,duplicate_acks
+none,baseline,5286,5286,0,0,0
+access-core,delay,5285,5285,0,0,2
+core-host,delay,5284,5284,0,0,6
+access-core,loss,5343,5286,57,57,143
+core-host,loss,5328,5286,42,42,142
+access-core,rate,5105,5099,6,7,227
+core-host,rate,5106,5100,6,7,227

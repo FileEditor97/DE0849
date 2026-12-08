@@ -1,7 +1,9 @@
 # Project 1 - Scenario A: Software-Based Telecommunications Network
 ## Results
-- [Step 1 verification](docs/step1_verification.txt) (earlier run; to be replaced by the run of 2026-12-08)
-- Step 2: [bulk TCP analysis](docs/step2_bulk_tcp_analysis.txt), [packets per hop](docs/step2_hops.txt),
+- [Step 1 verification](docs/step1_verification.txt)
+- [Step 2: traffic and protocol analysis, failure diagnosis](docs/step2_analysis.md)
+- [Step 3: baseline and degraded conditions](docs/step3_analysis.md)
+- Step 2 evidence: [bulk TCP analysis](docs/step2_bulk_tcp_analysis.txt), [packets per hop](docs/step2_hops.txt),
   [decoded traffic](docs/step2_decoded.txt), [command output](docs/step2_traffic_output.txt),
   [interfaces](docs/step2_interfaces.txt), [packet captures](docs/step2_captures.zip)
 
