@@ -1,6 +1,0 @@
-qdisc netem 800d: root refcnt 4 limit 100000 delay 50ms seed 6284823734529391916
- Sent 85038307 bytes 59105 pkt (dropped 0, overlimits 0 requeues 0) 
- backlog 0b 0p requeues 0
-qdisc noqueue 0: root refcnt 2 
- Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
- backlog 0b 0p requeues 0

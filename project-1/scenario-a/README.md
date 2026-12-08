@@ -16,6 +16,26 @@ All results are placed in `verify/` directory.
 ```
 sudo scripts/teardown.sh
 ```
+## Traffic capture (Step 2)
+```
+sudo bash scripts/capture.sh
+python3 analysis/step2_hops.py results/step2_<time>
+```
+ICMP (three sizes), HTTP, TCP and UDP, plus two unsuccessful cases, captured at:
+P1 `ue-eth0`, P2 `core-acc`, P3 `host-core`, P4 `br-dn`, P5 server `eth0`.
+The case `fail-no-reply` drops all replies in the core for a few seconds and then removes the rule.
+
+## Measurements (Step 3)
+```
+sudo bash scripts/measure.sh quick      # short check, about 4 min
+sudo bash scripts/measure.sh            # 3 repetitions x 7 conditions, about 20 min
+python3 ../scenario-b/analysis/step3_analyze.py results/step3_<time>   # numpy, pandas, matplotlib
+```
+Conditions are the same as in Scenario B, applied to the uplink on `access-core` (access egress) or `core-host`
+(core egress): +50 ms delay, 1 % loss, 20 Mbit/s limit. `scripts/impair.sh` applies or clears one condition by hand.
+`setup.sh` disables segmentation offloads on the veth links (Scenario B does not), so compare absolute throughput
+between the scenarios with care.
+
 ## Networking
 ### Topology
 
