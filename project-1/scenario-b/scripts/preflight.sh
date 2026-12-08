@@ -31,9 +31,14 @@ ver_ge "${cv#v}" 2.36 && ok "Compose $cv" || bad "Compose ${cv:-not found}; need
 
 command -v tcpdump >/dev/null && ok "tcpdump" || bad "tcpdump missing: apt install tcpdump"
 
-if ip -4 route show | grep -E '^10\.(20\.[1-6]|45)\.' | grep -vqE 'br-(ran|n2|n3|sbi|n4|n6)'; then
-  bad "10.20.1-6.0/24 or 10.45.0.0/16 already routed on this host"
+if ip -4 route show | grep -E '^10\.(20\.[1-7]|45)\.' | grep -vqE 'br-(ran|n2|n3|sbi|n4|n6|obs)'; then
+  bad "10.20.1-7.0/24 or 10.45.0.0/16 already routed on this host"
 else ok "no subnet overlap"; fi
+
+port=$(sed -n 's/^PROM_PORT=\([0-9]*\).*/\1/p' .env); port=${port:-9090}
+if docker ps --format '{{.Names}}' 2>/dev/null | grep -x scenario-b-prometheus >/dev/null; then ok "Prometheus already running on port $port"
+elif ss -ltn | awk '{print $4}' | grep -E ":$port\$" >/dev/null; then bad "host port $port is in use: change PROM_PORT in .env"
+else ok "host port $port free (Prometheus)"; fi
 
 free_gb=$(df -BG --output=avail /var/lib/docker 2>/dev/null | tail -1 | tr -dc 0-9)
 [[ ${free_gb:-0} -ge 5 ]] && ok "${free_gb} GB free for Docker" || warn "only ${free_gb:-?} GB free for Docker"

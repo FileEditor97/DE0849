@@ -1,0 +1,12 @@
+# Probes sent from inside the UE's network namespace, so they cross the 5G user plane
+modules:
+  icmp:
+    prober: icmp
+    timeout: 3s
+    icmp:
+      preferred_ip_protocol: ip4
+  http:
+    prober: http
+    timeout: 3s
+    http:
+      preferred_ip_protocol: ip4

@@ -17,6 +17,9 @@ case $MODE in all|startup|traffic|decode) ;; *) echo "Usage: $0 [all|startup|tra
 NFS="nrf scp udr udm ausf pcf nssf bsf upf smf amf"
 APP=10.20.6.20
 PERF=10.20.6.21
+# Leave Prometheus scrapes out of the captures
+NOMON="not (tcp port 9090 or tcp port 9100 or tcp port 9115)"
+SIDECARS="ue-probe ue-node upf-node"
 if [[ $MODE == decode ]]; then
   OUT=${2:?Usage: $0 decode results/step2_<time>}
   OUT=${OUT%/}
@@ -66,7 +69,7 @@ cap() {
     pre=(nsenter -t "$pid" -n)
   fi
   # -Z root: keep write access to the results directory
-  "${pre[@]}" tcpdump -i "$ifc" -nn -U -B 8192 -s "$snap" -Z root -w "$file" 2>"$file.log" &
+  "${pre[@]}" tcpdump -i "$ifc" -nn -U -B 8192 -s "$snap" -Z root -w "$file" "$NOMON" 2>"$file.log" &
   PIDS+=($!)
 }
 
@@ -84,7 +87,10 @@ cleanup() {
   if [[ $RESTART_NEEDED -eq 1 ]]; then
     say "interrupted: starting stopped containers again"
     for c in $NFS gnb ue; do docker start "scenario-b-$c" >/dev/null; done
+    sleep 15
   fi
+  # Sidecars must rejoin the current namespaces, and the probe must run again
+  [[ ${MONITORING_TOUCHED:-0} -eq 1 ]] && sidecar restart $SIDECARS
 }
 trap cleanup EXIT
 trap 'exit 130' INT TERM
@@ -102,6 +108,14 @@ wait_for() {
 # no grep -q: with pipefail an early exit would fail a matching check
 logged()  { docker logs --since "$SINCE" "scenario-b-$1" 2>&1 | grep "$2" >/dev/null; }
 healthy() { [[ $(docker inspect -f '{{.State.Health.Status}}' "scenario-b-$1") == healthy ]]; }
+# sidecar <docker action> <name...> : does nothing if monitoring is not deployed
+sidecar() {
+  local action=$1 c; shift
+  for c in "$@"; do
+    docker inspect "scenario-b-$c" >/dev/null 2>&1 && docker "$action" "scenario-b-$c" >/dev/null
+  done
+  return 0
+}
 
 if [[ $MODE == decode ]]; then
   command -v tshark >/dev/null || { echo "tshark is not installed"; exit 1; }
@@ -120,6 +134,8 @@ SINCE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 if [[ $MODE != traffic ]]; then
   say "stopping UE, gNB and core network functions (MongoDB and data network stay up)"
   RESTART_NEEDED=1
+  MONITORING_TOUCHED=1
+  sidecar stop $SIDECARS
   docker stop -t 5 scenario-b-ue scenario-b-gnb >/dev/null
   for c in $NFS; do docker stop -t 5 "scenario-b-$c" >/dev/null; done
   SINCE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
@@ -152,6 +168,7 @@ if [[ $MODE != traffic ]]; then
   wait_for "PDU session" 90 healthy ue || { stop_caps; echo "No PDU session; captures kept in $OUT"; exit 1; }
   sleep 3
   stop_caps
+  sidecar restart $SIDECARS
 fi
 
 # ---------------------------------------------------------------- user traffic
@@ -172,6 +189,8 @@ traffic_test() {
 
 if [[ $MODE != startup ]]; then
   wait_for "PDU session" 30 healthy ue || exit 1
+  MONITORING_TOUCHED=1
+  sidecar stop ue-probe       # its ping and HTTP probes would mix into the traffic captures
   traffic_test icmp      0 nginx  ping -c 10 "$APP"
   traffic_test icmp-1000 0 nginx  ping -c 5 -s 1000 "$APP"
   traffic_test http      0 nginx  curl -sS --max-time 5 -o /dev/null -w \
@@ -180,6 +199,7 @@ if [[ $MODE != startup ]]; then
   # Rate-limited and headers only (128 B), so the files stay small enough for the repository
   traffic_test tcp     128 iperf3 iperf3 -c "$PERF" -t 3 -b 20M
   traffic_test udp     128 iperf3 iperf3 -c "$PERF" -u -t 3 -b 10M
+  sidecar restart ue-probe
 fi
 
 # ---------------------------------------------------------------- logs and summary

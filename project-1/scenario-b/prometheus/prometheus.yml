@@ -1,0 +1,51 @@
+global:
+  scrape_interval: 5s
+  scrape_timeout: 4s
+
+scrape_configs:
+  # 5G core state (Open5GS built-in metrics)
+  - job_name: open5gs
+    static_configs:
+      - targets: ["10.20.4.12:9090"]
+        labels: { nf: amf }
+      - targets: ["10.20.4.13:9090"]
+        labels: { nf: smf }
+      - targets: ["10.20.4.17:9090"]
+        labels: { nf: pcf }
+      - targets: ["10.20.5.14:9090"]
+        labels: { nf: upf }
+
+  # Interface, TCP and UDP counters from inside the UE and UPF namespaces
+  - job_name: node
+    static_configs:
+      - targets: ["10.20.1.20:9100"]
+        labels: { node: ue }
+      - targets: ["10.20.5.14:9100"]
+        labels: { node: upf }
+
+  # Probes: one job per module, because blackbox adds no module label
+  - job_name: blackbox-icmp
+    metrics_path: /probe
+    params: { module: [icmp] }
+    static_configs:
+      - targets: ["10.20.6.20"]
+    relabel_configs:
+      - { source_labels: [__address__], target_label: __param_target }
+      - { source_labels: [__param_target], target_label: instance }
+      - { target_label: __address__, replacement: "10.20.1.20:9115" }
+
+  - job_name: blackbox-http
+    metrics_path: /probe
+    params: { module: [http] }
+    static_configs:
+      - targets: ["http://10.20.6.20/"]
+    relabel_configs:
+      - { source_labels: [__address__], target_label: __param_target }
+      - { source_labels: [__param_target], target_label: instance }
+      - { target_label: __address__, replacement: "10.20.1.20:9115" }
+
+  # Values pushed by scripts (impairment markers, later iperf3 results)
+  - job_name: pushgateway
+    honor_labels: true
+    static_configs:
+      - targets: ["10.20.7.31:9091"]

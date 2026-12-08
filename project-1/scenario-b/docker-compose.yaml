@@ -209,6 +209,8 @@ services:
       - ./configs/ueransim/ue-start.sh:/config/ue-start.sh:ro
     cap_add: [NET_ADMIN]
     devices: [ "/dev/net/tun" ]
+    sysctls:
+      net.ipv4.ping_group_range: "0 2147483647"   # ICMP probes from the ue-probe sidecar
     depends_on:
       gnb: { condition: service_healthy }
       provision: { condition: service_completed_successfully }
@@ -239,6 +241,73 @@ services:
     entrypoint: ["sh", "-c", "ip route replace 10.45.0.0/16 via 10.20.6.14 && exec iperf3 -s"]
     networks:
       n6: { ipv4_address: 10.20.6.21, interface_name: n6 }
+
+  # ---------------------------------------------------------------- observability
+  prometheus:
+    image: ${PROMETHEUS_IMAGE}
+    container_name: scenario-b-prometheus
+    restart: unless-stopped
+    command:
+      - --config.file=/config/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=30d
+    volumes:
+      - ./prometheus/prometheus.yml:/config/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports: [ "${PROM_PORT}:9090" ]
+    # Not attached to n3 or n6, so scrapes never appear on the user plane
+    networks:
+      obs: { ipv4_address: 10.20.7.30, interface_name: obs }
+      sbi: { ipv4_address: 10.20.4.30, interface_name: sbi }
+      n4: { ipv4_address: 10.20.5.30, interface_name: n4 }
+      ran: { ipv4_address: 10.20.1.30, interface_name: ran }
+
+  pushgateway:
+    image: ${PUSHGATEWAY_IMAGE}
+    container_name: scenario-b-pushgateway
+    restart: unless-stopped
+    networks:
+      obs: { ipv4_address: 10.20.7.31, interface_name: obs }
+
+  ue-probe:
+    image: ${BLACKBOX_IMAGE}
+    container_name: scenario-b-ue-probe
+    restart: unless-stopped
+    network_mode: "service:ue"
+    depends_on: [ue]
+    volumes: [ "./prometheus/blackbox.yml:/config/blackbox.yml:ro" ]
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        /bin/blackbox_exporter --config.file=/config/blackbox.yml --web.listen-address=10.20.1.20:9115 & p=$$!
+        while grep -q 'ran:' /proc/net/dev && kill -0 $$p 2>/dev/null; do sleep 5; done
+        kill $$p 2>/dev/null; exit 1
+
+  ue-node:
+    image: ${NODE_EXPORTER_IMAGE}
+    container_name: scenario-b-ue-node
+    restart: unless-stopped
+    network_mode: "service:ue"
+    depends_on: [ue]
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        /bin/node_exporter --web.listen-address=10.20.1.20:9100 --collector.disable-defaults --collector.netdev --collector.netstat & p=$$!
+        while grep -q 'ran:' /proc/net/dev && kill -0 $$p 2>/dev/null; do sleep 5; done
+        kill $$p 2>/dev/null; exit 1
+
+  upf-node:
+    image: ${NODE_EXPORTER_IMAGE}
+    container_name: scenario-b-upf-node
+    restart: unless-stopped
+    network_mode: "service:upf"
+    depends_on: [upf]
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        /bin/node_exporter --web.listen-address=10.20.5.14:9100 --collector.disable-defaults --collector.netdev --collector.netstat --collector.cpu --collector.meminfo & p=$$!
+        while grep -q 'n4:' /proc/net/dev && kill -0 $$p 2>/dev/null; do sleep 5; done
+        kill $$p 2>/dev/null; exit 1
 
 # internal: no route out of these networks, so nothing can bypass the 5G path through the host.
 # n6 is not internal: Docker would drop the UE addresses (10.45.x) carried on it without NAT.
@@ -291,5 +360,14 @@ networks:
       config:
         - subnet: 10.20.6.0/24
 
+  obs:
+    name: scenario-b-obs
+    driver_opts:
+      com.docker.network.bridge.name: br-obs
+    ipam:
+      config:
+        - subnet: 10.20.7.0/24
+
 volumes:
   mongo-data:
+  prometheus-data:
