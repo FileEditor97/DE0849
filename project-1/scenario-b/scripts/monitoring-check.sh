@@ -29,9 +29,9 @@ query 'node_netstat_Udp_RcvbufErrors'
 query 'node_network_receive_bytes_total{node="upf"}'
 
 for p in "amf 10.20.4.12" "smf 10.20.4.13" "pcf 10.20.4.17" "upf 10.20.5.14"; do
-  set -- $p
-  sec "Open5GS metrics: $1"
-  docker exec "scenario-b-$1" curl -sS -m 5 "http://$2:9090/metrics" | grep -vE '^(#|process_)'
+  read -r nf ip <<<"$p"
+  sec "Open5GS metrics: $nf"
+  docker exec "scenario-b-$nf" curl -sS -m 5 "http://$ip:9090/metrics" | grep -vE '^(#|process_)'
 done
 
 sec "Sidecar logs"
