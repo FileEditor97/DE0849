@@ -1,6 +1,6 @@
 # Scenario B - Step 2: traffic observation and 5G protocol behaviour
 
-Capture `step2_20261208_001721`, taken 2026-12-08 with `scripts/capture.sh` (Open5GS 2.8.0, UERANSIM 3.3.0). Included here: [packet captures](step2_captures.zip), [command output](step2_traffic_output.txt), [function logs](step2_logs).
+Capture `step2_20261208_001721`, taken with `scripts/capture.sh` (Open5GS 2.8.0, UERANSIM 3.3.0). Included here: [packet captures](step2_captures.zip), [command output](step2_traffic_output.txt), function logs (step2_logs).
 Times in section 2 are seconds within 00:17 UTC (for example 52.375 is 00:17:52.375). Decoded message lists are in [step2_decoded.txt](step2_decoded.txt); cross-point figures come from `analysis/step2_pcap.py`.
 
 ## 1. Observation points
@@ -86,11 +86,11 @@ The tunnel identifiers then seen on N3 are TEID `0x00007b00` (uplink, to the UPF
 ## 3. Interfaces
 
 ### N2 (NGAP / SCTP)
-One SCTP association, 10.20.2.10:59492 - 10.20.2.12:38412, NGAP with payload protocol identifier 60. Besides the 4-way setup it carries DATA, SACK and HEARTBEAT chunks. It is **control plane**: it carries NGAP and NAS signalling, and no UE IP packets; those appear only on N3.
+One SCTP association, 10.20.2.10:59492 - 10.20.2.12:38412, NGAP with payload protocol identifier 60. Besides the 4-way setup it carries DATA, SACK and HEARTBEAT chunks. It is control plane: it carries NGAP and NAS signalling, and no UE IP packets.
 
 ### N3 (GTP-U)
 Each user packet is carried as `outer IP (gNB <-> UPF) / UDP 2152 / GTP-U + PDU session container / inner IP / TCP, UDP or ICMP`.
-Overhead is **44 bytes**: 20 IP + 8 UDP + 16 GTP-U (8 base, 4 optional fields, 4 PDU session container). A ping is 142 bytes on N3 and 98 bytes on N6.
+Overhead is 44 bytes: 20 IP + 8 UDP + 16 GTP-U (8 base, 4 optional fields, 4 PDU session container). A ping is 142 bytes on N3 and 98 bytes on N6.
 The inner packet is only payload to the outer network, so the UE keeps address 10.45.0.2 while transport between gNB and UPF uses 10.20.3.x.
 
 ### N4 (PFCP)
@@ -145,7 +145,7 @@ Median request-to-reply time at each point (default size, 10 samples):
 Timing from `curl`: TCP connect 0.770 ms, first byte 1.408 ms, total 1.531 ms. All 12 packets appear at every point, so the response is supported by IP, TCP and 5G user-plane evidence.
 
 ### 4.3 TCP (iperf3, 3 s, limited to 20 Mbit/s)
-Control connection from port 40354 and data connection from port 40364, both to 10.20.6.21:5201. Three-way handshake (SYN with MSS 1360, SYN/ACK 0.13 ms later on N3, ACK), then PSH/ACK data acknowledged cumulatively. Window scale 7, SACK permitted, timestamps in use, 1348-byte data segments. Result: 7.25 MB, 20.3 Mbit/s, **5 retransmissions**. Diagnosis in section 5.
+Control connection from port 40354 and data connection from port 40364, both to 10.20.6.21:5201. Three-way handshake (SYN with MSS 1360, SYN/ACK 0.13 ms later on N3, ACK), then PSH/ACK data acknowledged cumulatively. Window scale 7, SACK permitted, timestamps in use, 1348-byte data segments. Result: 7.25 MB, 20.3 Mbit/s, 5 retransmissions.
 
 ### 4.4 UDP (iperf3, 3 s, 10 Mbit/s offered)
 `10.45.0.2:34266 -> 10.20.6.21:5201`, 2782 datagrams of 1348 B payload (1376 B inner IP), median spacing 0.99 ms, maximum 7.3 ms. A TCP connection carries the iperf3 control messages. Result: 10.0 Mbit/s, 0 lost, jitter 0.048 ms. All datagrams appear at every point.
@@ -165,7 +165,7 @@ UDP has no sequence numbers, acknowledgements or retransmission of its own. iper
 | P5 (N6) | 5703 | 0 |
 | P7 | 5703 | 0 |
 
-Five originals arrived on N3 and never left on N6: they were lost **inside the UPF**.
+Five originals arrived on N3 and never left on N6: they were lost inside the UPF.
 
 **Packet evidence.** The five segments are consecutive (relative sequence 2484698 - 2490406) and passed N3 together at 00:18:31.276 UTC, at the end of a burst: 98 uplink packets in the preceding 1 ms.
 
@@ -190,12 +190,12 @@ These counters belong to this run's UPF namespace: `NoPorts = 3` matches the thr
 | Question | Working | Failed (observed examples) |
 |---|---|---|
 | Is the peer listening? | request answered | PFCP answered by ICMP port unreachable (2.1) |
-| Can the core serve a UE? | accept messages, SBI requests answered | HTTP 504 and Registration reject (seen at the first stack start on 2026-12-07) |
+| Can the core serve a UE? | accept messages, SBI requests answered | HTTP 504 and Registration reject |
 | Was a packet forwarded? | present at both sides of a function | present on N3, absent on N6 (section 5) |
-| Does traffic really use the 5G path? | request inside GTP-U on N3 and plain on N6 | with the UPF paused, the UE cannot reach nginx ([Step 1](step1_verification.txt)); reaching N6 from another container would not prove this |
+| Does traffic really use the 5G path? | request inside GTP-U on N3 and plain on N6 | with the UPF paused, the UE cannot reach nginx ([Step 1](step1_verification.txt)) |
 
 ## 7. Limitations
-- One run; timings are single observations or small samples.
+- Limited amount of runs performed; tests must be made for several hours and with multiple subscribers utilizing the services.
 - The radio interface is simulated, so P1 says nothing about real radio behaviour.
 - The 20 Mbit/s TCP test and 128-byte snap length are for protocol observation, not performance measurement.
-- Capture points on one host share a clock; each capture itself adds some load.
+- Capture points on one host share a same CPU clock; each capture itself adds some load.

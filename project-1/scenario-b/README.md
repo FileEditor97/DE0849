@@ -10,7 +10,7 @@ Deployment, traffic analysis, monitoring and measurements of a 5G standalone lab
 - [Step 1 verification](docs/step1_verification.txt)
 - [Step 2: traffic and protocol analysis](docs/step2_analysis.md)
 - [Step 3: baseline and degraded conditions](docs/step3_analysis.md)
-- [Monitoring check and dashboard](docs/phase3_monitoring.md)
+- [Monitoring check and dashboard](docs/monitoring.md)
 
 ## Requirements
 Linux VM with SCTP and TUN support, Docker, Compose, tcpdump.
