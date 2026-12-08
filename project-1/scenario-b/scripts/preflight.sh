@@ -15,6 +15,9 @@ if modprobe sctp 2>/dev/null; then
   echo sctp > /etc/modules-load.d/sctp.conf; ok "SCTP module loaded (N2)"
 else bad "SCTP module unavailable; N2 cannot work on this kernel"; fi
 
+if modprobe -a sch_netem sch_tbf 2>/dev/null; then ok "netem and tbf modules (impairments)"
+else bad "sch_netem / sch_tbf unavailable: measure.sh needs them"; fi
+
 [[ -c /dev/net/tun ]] || modprobe tun 2>/dev/null
 [[ -c /dev/net/tun ]] && ok "/dev/net/tun" || bad "/dev/net/tun missing"
 
