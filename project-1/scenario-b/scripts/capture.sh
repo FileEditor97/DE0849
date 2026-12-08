@@ -4,6 +4,7 @@
 #   sudo bash scripts/capture.sh            # startup procedures + user traffic
 #   sudo bash scripts/capture.sh startup    # only registration / PDU session (restarts the stack)
 #   sudo bash scripts/capture.sh traffic    # only ICMP / TCP / UDP / HTTP (no restarts)
+#   sudo bash scripts/capture.sh decode results/step2_<time>   # rewrite decoded.txt only
 #
 # Output: $RESULTS_DIR/step2_<timestamp>/ (default results/). Works with Komodo or CLI deployments.
 set -uo pipefail
@@ -11,14 +12,45 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 
 MODE=${1:-all}
-case $MODE in all|startup|traffic) ;; *) echo "Usage: $0 [all|startup|traffic]"; exit 1;; esac
+case $MODE in all|startup|traffic|decode) ;; *) echo "Usage: $0 [all|startup|traffic|decode <dir>]"; exit 1;; esac
 
 NFS="nrf scp udr udm ausf pcf nssf bsf upf smf amf"
 APP=10.20.6.20
 PERF=10.20.6.21
+if [[ $MODE == decode ]]; then
+  OUT=${2:?Usage: $0 decode results/step2_<time>}
+  OUT=${OUT%/}
+fi
+
 TS=$(date +%Y%m%d_%H%M%S)
-OUT="${RESULTS_DIR:-results}/step2_$TS"
-mkdir -p "$OUT/startup" "$OUT/traffic" "$OUT/logs"
+[[ $MODE == decode ]] || OUT="${RESULTS_DIR:-results}/step2_$TS"
+
+# Optional decoded message lists (apt install tshark). Reads $OUT, writes $OUT/decoded.txt
+decode_all() {
+  local NAS=()
+  tshark -o nas-5gs.null_decipher:TRUE -v >/dev/null 2>&1 && NAS=(-o nas-5gs.null_decipher:TRUE)
+  dec() { local title=$1 f=$2 max=$3; shift 3
+          [[ -e $f ]] || return 0
+          printf '
+== %s (%s)
+' "$title" "${f#"$OUT"/}"; tshark -n -r "$f" "$@" 2>/dev/null | head -n "$max"; }
+  {
+    dec "N2: NGAP / NAS" "$OUT/startup/p2_n2.pcap" 100 "${NAS[@]}" -Y ngap
+    dec "N4: PFCP"       "$OUT/startup/p4_n4.pcap" 100 -Y 'pfcp && pfcp.msg_type > 2'
+    # NF registration traffic first, then everything else (authentication, subscriber data, session, policy)
+    local sbi=(-d tcp.port==7777,http2 -T fields -e frame.time_relative -e ip.src -e ip.dst
+               -e http2.headers.method -e http2.headers.path)
+    dec "SBI: procedures (without NF management)" "$OUT/startup/sbi.pcap" 300         "${sbi[@]}" -Y 'http2.headers.path && !(http2.headers.path contains "/nnrf-nfm/")'
+    dec "SBI: NF registration and subscriptions" "$OUT/startup/sbi.pcap" 40         "${sbi[@]}" -Y 'http2.headers.path contains "/nnrf-nfm/"'
+    local t flt
+    for t in icmp http tcp udp; do
+      flt=ip; [[ $t == udp ]] && flt=udp.port==5201
+      dec "$t on N3 (GTP-U)" "$OUT/traffic/${t}_p3_n3.pcap" 12 -Y "$flt"
+      dec "$t on N6"         "$OUT/traffic/${t}_p5_n6.pcap" 12 -Y "$flt"
+      dec "$t protocol hierarchy on N3" "$OUT/traffic/${t}_p3_n3.pcap" 40 -q -z io,phs
+    done
+  } >"$OUT/decoded.txt"
+}
 
 PIDS=()
 RESTART_NEEDED=0
@@ -71,11 +103,17 @@ wait_for() {
 logged()  { docker logs --since "$SINCE" "scenario-b-$1" 2>&1 | grep "$2" >/dev/null; }
 healthy() { [[ $(docker inspect -f '{{.State.Health.Status}}' "scenario-b-$1") == healthy ]]; }
 
+if [[ $MODE == decode ]]; then
+  command -v tshark >/dev/null || { echo "tshark is not installed"; exit 1; }
+  decode_all; echo "written: $OUT/decoded.txt"; exit 0
+fi
+
 for c in $NFS gnb ue nginx iperf3 mongodb; do
   docker inspect "scenario-b-$c" >/dev/null 2>&1 || { echo "Container scenario-b-$c not found. Deploy the stack first."; exit 1; }
 done
 command -v tcpdump >/dev/null || { echo "tcpdump is not installed"; exit 1; }
 
+mkdir -p "$OUT/startup" "$OUT/traffic" "$OUT/logs"
 SINCE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 
 # ---------------------------------------------------------------- startup procedures
@@ -158,8 +196,7 @@ say "writing summary"
   # veth indexes change on every container restart, so record the mapping of this run
   for n in ran n2 n3 sbi n4 n6; do
     echo "== Network scenario-b-$n"
-    docker network inspect "scenario-b-$n" --format       'bridge={{index .Options "com.docker.network.bridge.name"}} subnet={{range .IPAM.Config}}{{.Subnet}}{{end}}{{range .Containers}}{{"
-"}}  {{.Name}} {{.IPv4Address}}{{end}}'
+    docker network inspect "scenario-b-$n" --format       'bridge={{index .Options "com.docker.network.bridge.name"}} subnet={{range .IPAM.Config}}{{.Subnet}}{{end}}{{range .Containers}}{{println}}  {{.Name}} {{.IPv4Address}}{{end}}'
     echo "-- host ports of br-$n"
     ip -br link show master "br-$n"
   done
@@ -183,26 +220,7 @@ say "writing summary"
 } >"$OUT/summary.txt" 2>&1
 rm -f "$OUT"/startup/*.pcap.log "$OUT"/traffic/*.pcap.log
 
-# Optional decoded message lists (apt install tshark)
-if command -v tshark >/dev/null; then
-  NAS=(); tshark -o nas-5gs.null_decipher:TRUE -v >/dev/null 2>&1 && NAS=(-o nas-5gs.null_decipher:TRUE)
-  dec() { local title=$1 f=$2; shift 2
-          [[ -e $f ]] || return 0
-          printf '\n== %s (%s)\n' "$title" "${f#"$OUT"/}"; tshark -n -r "$f" "$@" 2>/dev/null | head -n 80; }
-  {
-    dec "N2: NGAP / NAS"          "$OUT/startup/p2_n2.pcap" "${NAS[@]}" -Y ngap
-    dec "N4: PFCP"                "$OUT/startup/p4_n4.pcap" -Y 'pfcp && pfcp.msg_type > 2'
-    dec "SBI: HTTP/2 requests"    "$OUT/startup/sbi.pcap"   -d tcp.port==7777,http2 -Y http2.headers.path \
-        -T fields -e frame.time_relative -e ip.src -e ip.dst -e http2.headers.method -e http2.headers.path
-    for t in icmp http tcp udp; do
-      dec "$t on N3 (GTP-U)" "$OUT/traffic/${t}_p3_n3.pcap" -c 12
-      dec "$t on N6"         "$OUT/traffic/${t}_p5_n6.pcap" -c 12
-      dec "$t protocol hierarchy on N3" "$OUT/traffic/${t}_p3_n3.pcap" -q -z io,phs
-    done
-  } >"$OUT/decoded.txt"
-else
-  say "tshark not installed: skipping decoded.txt"
-fi
+if command -v tshark >/dev/null; then decode_all; else say "tshark not installed: skipping decoded.txt"; fi
 
 [[ -n ${SUDO_USER:-} ]] && chown -R "$SUDO_USER": "$OUT"
 say "done: $OUT ($(du -sh "$OUT" | cut -f1))"
