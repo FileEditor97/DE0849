@@ -1,0 +1,310 @@
+
+== N2: NGAP / NAS (startup/p2_n2.pcap)
+   21  14.683553   10.20.2.10 → 10.20.2.12   NGAP 134 NGSetupRequest
+   23  14.684258   10.20.2.12 → 10.20.2.10   NGAP 118 NGSetupResponse
+   31  22.965274   10.20.2.10 → 10.20.2.12   NGAP/NAS-5GS 138 InitialUEMessage, Registration request [RRCEstablishmentCause=mo-Signalling]
+   32  22.971087   10.20.2.12 → 10.20.2.10   NGAP/NAS-5GS 146 SACK (Ack=1, Arwnd=106496) , DownlinkNASTransport, Authentication request
+   33  22.972665   10.20.2.10 → 10.20.2.12   NGAP/NAS-5GS 146 SACK (Ack=1, Arwnd=106496) , UplinkNASTransport, Authentication response
+   34  22.976764   10.20.2.12 → 10.20.2.10   NGAP/NAS-5GS 126 SACK (Ack=2, Arwnd=106496) , DownlinkNASTransport, Security mode command
+   35  22.978265   10.20.2.10 → 10.20.2.12   NGAP/NAS-5GS/NAS-5GS 186 SACK (Ack=2, Arwnd=106496) , UplinkNASTransport, Security mode complete, Registration request
+   36  22.987658   10.20.2.12 → 10.20.2.10   NGAP/NAS-5GS 230 SACK (Ack=3, Arwnd=106496) , InitialContextSetupRequest, Registration accept
+   37  22.987935   10.20.2.10 → 10.20.2.12   NGAP 98 SACK (Ack=3, Arwnd=106496) , InitialContextSetupResponse
+   39  23.191705   10.20.2.10 → 10.20.2.12   NGAP/NAS-5GS 238 UplinkNASTransport, Registration complete, UplinkNASTransport, UL NAS transport, PDU session establishment request
+   40  23.192043   10.20.2.12 → 10.20.2.10   NGAP/NAS-5GS 142 SACK (Ack=6, Arwnd=106496) , DownlinkNASTransport, Configuration update command
+   41  23.200082   10.20.2.12 → 10.20.2.10   NGAP/NAS-5GS 234 PDUSessionResourceSetupRequest, DL NAS transport, PDU session establishment accept
+   43  23.201421   10.20.2.10 → 10.20.2.12   NGAP 126 PDUSessionResourceSetupResponse
+
+== N4: PFCP (startup/p4_n4.pcap)
+   14   3.959136   10.20.5.13 → 10.20.5.14   PFCP 72 PFCP Association Setup Request
+   15   3.959164   10.20.5.14 → 10.20.5.13   ICMP 100 Destination unreachable (Port unreachable)
+   28   6.460129   10.20.5.13 → 10.20.5.14   PFCP 72 PFCP Association Setup Request
+   29   6.460156   10.20.5.14 → 10.20.5.13   ICMP 100 Destination unreachable (Port unreachable)
+   30   8.962132   10.20.5.13 → 10.20.5.14   PFCP 72 PFCP Association Setup Request
+   31   8.962159   10.20.5.14 → 10.20.5.13   ICMP 100 Destination unreachable (Port unreachable)
+   35  14.960096   10.20.5.13 → 10.20.5.14   PFCP 72 PFCP Association Setup Request
+   36  14.960731   10.20.5.14 → 10.20.5.13   PFCP 80 PFCP Association Setup Response
+   46  27.259048   10.20.5.13 → 10.20.5.14   PFCP 638 PFCP Session Establishment Request
+   47  27.259342   10.20.5.14 → 10.20.5.13   PFCP 158 PFCP Session Establishment Response
+   48  27.262353   10.20.5.13 → 10.20.5.14   PFCP 117 PFCP Session Modification Request
+   49  27.262455   10.20.5.14 → 10.20.5.13   PFCP 63 PFCP Session Modification Response
+
+== SBI: procedures (without NF management) (startup/sbi.pcap)
+24.907023000	10.20.4.12	10.20.4.11	POST	/nausf-auth/v1/ue-authentications
+24.908534000	10.20.4.11	10.20.4.16	POST	/nausf-auth/v1/ue-authentications
+24.908756000	10.20.4.16	10.20.4.11	POST	/nudm-ueau/v1/suci-0-999-70-0000-0-0-0000000001/security-information/generate-auth-data
+24.909152000	10.20.4.11	10.20.4.15	POST	/nudm-ueau/v1/suci-0-999-70-0000-0-0-0000000001/security-information/generate-auth-data
+24.909354000	10.20.4.15	10.20.4.11	GET	/nudr-dr/v1/subscription-data/imsi-999700000000001/authentication-data/authentication-subscription
+24.909597000	10.20.4.11	10.20.4.14	GET	/nudr-dr/v1/subscription-data/imsi-999700000000001/authentication-data/authentication-subscription
+24.913855000	10.20.4.12	10.20.4.11	PUT	/nausf-auth/v1/ue-authentications/1/5g-aka-confirmation
+24.914058000	10.20.4.11	10.20.4.16	PUT	/nausf-auth/v1/ue-authentications/1/5g-aka-confirmation
+24.914265000	10.20.4.16	10.20.4.11	POST	/nudm-ueau/v1/imsi-999700000000001/auth-events
+24.914444000	10.20.4.11	10.20.4.15	POST	/nudm-ueau/v1/imsi-999700000000001/auth-events
+24.914737000	10.20.4.15	10.20.4.11	PUT	/nudr-dr/v1/subscription-data/imsi-999700000000001/authentication-data/authentication-status
+24.914901000	10.20.4.11	10.20.4.14	PUT	/nudr-dr/v1/subscription-data/imsi-999700000000001/authentication-data/authentication-status
+24.919657000	10.20.4.12	10.20.4.11	PUT	/nudm-uecm/v1/imsi-999700000000001/registrations/amf-3gpp-access
+24.919863000	10.20.4.11	10.20.4.15	PUT	/nudm-uecm/v1/imsi-999700000000001/registrations/amf-3gpp-access
+24.920263000	10.20.4.15	10.20.4.11	PUT	/nudr-dr/v1/subscription-data/imsi-999700000000001/context-data/amf-3gpp-access
+24.920460000	10.20.4.11	10.20.4.14	PUT	/nudr-dr/v1/subscription-data/imsi-999700000000001/context-data/amf-3gpp-access
+24.922030000	10.20.4.12	10.20.4.11	GET	/nudm-sdm/v2/imsi-999700000000001/am-data?plmn-id=%7B%22mcc%22%3A%22999%22%2C%22mnc%22%3A%2270%22%7D
+24.922263000	10.20.4.11	10.20.4.15	GET	/nudm-sdm/v2/imsi-999700000000001/am-data?plmn-id=%7B%22mcc%22%3A%22999%22%2C%22mnc%22%3A%2270%22%7D
+24.922367000	10.20.4.15	10.20.4.11	GET	/nudr-dr/v1/subscription-data/imsi-999700000000001/99970/provisioned-data/am-data
+24.922512000	10.20.4.11	10.20.4.14	GET	/nudr-dr/v1/subscription-data/imsi-999700000000001/99970/provisioned-data/am-data
+24.923568000	10.20.4.12	10.20.4.11	GET	/nudm-sdm/v2/imsi-999700000000001/smf-select-data?plmn-id=%7B%22mcc%22%3A%22999%22%2C%22mnc%22%3A%2270%22%7D
+24.923705000	10.20.4.11	10.20.4.15	GET	/nudm-sdm/v2/imsi-999700000000001/smf-select-data?plmn-id=%7B%22mcc%22%3A%22999%22%2C%22mnc%22%3A%2270%22%7D
+24.923792000	10.20.4.15	10.20.4.11	GET	/nudr-dr/v1/subscription-data/imsi-999700000000001/99970/provisioned-data/smf-selection-subscription-data
+24.923894000	10.20.4.11	10.20.4.14	GET	/nudr-dr/v1/subscription-data/imsi-999700000000001/99970/provisioned-data/smf-selection-subscription-data
+24.924859000	10.20.4.12	10.20.4.11	GET	/nudm-sdm/v2/imsi-999700000000001/ue-context-in-smf-data?plmn-id=%7B%22mcc%22%3A%22999%22%2C%22mnc%22%3A%2270%22%7D
+24.925020000	10.20.4.11	10.20.4.15	GET	/nudm-sdm/v2/imsi-999700000000001/ue-context-in-smf-data?plmn-id=%7B%22mcc%22%3A%22999%22%2C%22mnc%22%3A%2270%22%7D
+24.925384000	10.20.4.12	10.20.4.11	POST	/nudm-sdm/v2/imsi-999700000000001/sdm-subscriptions
+24.925533000	10.20.4.11	10.20.4.15	POST	/nudm-sdm/v2/imsi-999700000000001/sdm-subscriptions
+24.926199000	10.20.4.12	10.20.4.11	POST	/npcf-am-policy-control/v1/policies
+24.926336000	10.20.4.11	10.20.4.17	POST	/npcf-am-policy-control/v1/policies
+24.926823000	10.20.4.17	10.20.4.11	GET	/nudr-dr/v1/policy-data/ues/imsi-999700000000001/am-data
+24.926945000	10.20.4.11	10.20.4.14	GET	/nudr-dr/v1/policy-data/ues/imsi-999700000000001/am-data
+25.133449000	10.20.4.12	10.20.4.11	POST	/nsmf-pdusession/v1/sm-contexts
+25.133678000	10.20.4.11	10.20.4.13	POST	/nsmf-pdusession/v1/sm-contexts
+25.134323000	10.20.4.13	10.20.4.11	GET	/nudm-sdm/v2/imsi-999700000000001/sm-data?single-nssai=%7B%22sst%22%3A1%7D&dnn=internet&plmn-id=%7B%22mcc%22%3A%22999%22%2C%22mnc%22%3A%2270%22%7D
+25.134453000	10.20.4.11	10.20.4.15	GET	/nudm-sdm/v2/imsi-999700000000001/sm-data?single-nssai=%7B%22sst%22%3A1%7D&dnn=internet&plmn-id=%7B%22mcc%22%3A%22999%22%2C%22mnc%22%3A%2270%22%7D
+25.134615000	10.20.4.15	10.20.4.11	GET	/nudr-dr/v1/subscription-data/imsi-999700000000001/99970/provisioned-data/sm-data?single-nssai=%7B%22sst%22%3A1%7D&dnn=internet
+25.134730000	10.20.4.11	10.20.4.14	GET	/nudr-dr/v1/subscription-data/imsi-999700000000001/99970/provisioned-data/sm-data?single-nssai=%7B%22sst%22%3A1%7D&dnn=internet
+25.135981000	10.20.4.13	10.20.4.11	POST	/nudm-sdm/v2/imsi-999700000000001/sdm-subscriptions
+25.136121000	10.20.4.11	10.20.4.15	POST	/nudm-sdm/v2/imsi-999700000000001/sdm-subscriptions
+25.136760000	10.20.4.13	10.20.4.11	POST	/npcf-smpolicycontrol/v1/sm-policies
+25.136869000	10.20.4.11	10.20.4.17	POST	/npcf-smpolicycontrol/v1/sm-policies
+25.137353000	10.20.4.17	10.20.4.11	GET	/nudr-dr/v1/policy-data/ues/imsi-999700000000001/sm-data?dnn=internet&snssai=%7B%22sst%22%3A1%7D
+25.137506000	10.20.4.11	10.20.4.14	GET	/nudr-dr/v1/policy-data/ues/imsi-999700000000001/sm-data?dnn=internet&snssai=%7B%22sst%22%3A1%7D
+25.138130000	10.20.4.17	10.20.4.11	POST	/nbsf-management/v1/pcfBindings
+25.138395000	10.20.4.11	10.20.4.19	POST	/nbsf-management/v1/pcfBindings
+25.140454000	10.20.4.13	10.20.4.11	POST	/namf-comm/v1/ue-contexts/imsi-999700000000001/n1-n2-messages
+25.140681000	10.20.4.11	10.20.4.12	POST	/namf-comm/v1/ue-contexts/imsi-999700000000001/n1-n2-messages
+25.142579000	10.20.4.12	10.20.4.11	POST	/nsmf-pdusession/v1/sm-contexts/1/modify
+25.142733000	10.20.4.11	10.20.4.13	POST	/nsmf-pdusession/v1/sm-contexts/1/modify
+25.143168000	10.20.4.13	10.20.4.11	PUT	/nudm-uecm/v1/imsi-999700000000001/registrations/smf-registrations/1
+25.143294000	10.20.4.11	10.20.4.15	PUT	/nudm-uecm/v1/imsi-999700000000001/registrations/smf-registrations/1
+25.143521000	10.20.4.15	10.20.4.11	PUT	/nudr-dr/v1/subscription-data/imsi-999700000000001/context-data/smf-registrations/1
+25.143664000	10.20.4.11	10.20.4.14	PUT	/nudr-dr/v1/subscription-data/imsi-999700000000001/context-data/smf-registrations/1
+
+== SBI: NF registration and subscriptions (startup/sbi.pcap)
+10.210121000	10.20.4.11	10.20.4.10	PUT	/nnrf-nfm/v1/nf-instances/c60d6ba2-f29c-41f1-9ad8-3776c2ddad5d
+10.211008000	10.20.4.11	10.20.4.10	POST	/nnrf-nfm/v1/subscriptions
+10.211079000	10.20.4.11	10.20.4.10	POST	/nnrf-nfm/v1/subscriptions
+10.211147000	10.20.4.11	10.20.4.10	POST	/nnrf-nfm/v1/subscriptions
+10.211211000	10.20.4.11	10.20.4.10	POST	/nnrf-nfm/v1/subscriptions
+10.211277000	10.20.4.11	10.20.4.10	POST	/nnrf-nfm/v1/subscriptions
+10.211367000	10.20.4.11	10.20.4.10	POST	/nnrf-nfm/v1/subscriptions
+10.211459000	10.20.4.11	10.20.4.10	POST	/nnrf-nfm/v1/subscriptions
+10.211543000	10.20.4.11	10.20.4.10	POST	/nnrf-nfm/v1/subscriptions
+10.211638000	10.20.4.11	10.20.4.10	POST	/nnrf-nfm/v1/subscriptions
+10.211741000	10.20.4.11	10.20.4.10	GET	/nnrf-nfm/v1/nf-instances
+10.213010000	10.20.4.11	10.20.4.10	GET	/nnrf-nfm/v1/nf-instances/c5f1d59a-f29c-41f1-9462-0580790909bb
+10.213049000	10.20.4.11	10.20.4.10	GET	/nnrf-nfm/v1/nf-instances/c60d6ba2-f29c-41f1-9ad8-3776c2ddad5d
+11.391385000	10.20.4.14	10.20.4.11	PUT	/nnrf-nfm/v1/nf-instances/c0313074-f29c-41f1-bb08-35b3d3537e2d
+11.391663000	10.20.4.11	10.20.4.10	PUT	/nnrf-nfm/v1/nf-instances/c0313074-f29c-41f1-bb08-35b3d3537e2d
+11.392612000	10.20.4.10	10.20.4.11	POST	/nnrf-nfm/v1/nf-status-notify
+11.393329000	10.20.4.14	10.20.4.11	POST	/nnrf-nfm/v1/subscriptions
+11.393424000	10.20.4.14	10.20.4.11	GET	/nnrf-nfm/v1/nf-instances
+11.393446000	10.20.4.11	10.20.4.10	POST	/nnrf-nfm/v1/subscriptions
+11.393540000	10.20.4.11	10.20.4.10	GET	/nnrf-nfm/v1/nf-instances
+11.394526000	10.20.4.14	10.20.4.11	GET	/nnrf-nfm/v1/nf-instances/c5f1d59a-f29c-41f1-9462-0580790909bb
+11.394632000	10.20.4.14	10.20.4.11	GET	/nnrf-nfm/v1/nf-instances/c60d6ba2-f29c-41f1-9ad8-3776c2ddad5d
+11.394689000	10.20.4.11	10.20.4.10	GET	/nnrf-nfm/v1/nf-instances/c5f1d59a-f29c-41f1-9462-0580790909bb
+11.394697000	10.20.4.14	10.20.4.11	GET	/nnrf-nfm/v1/nf-instances/c0313074-f29c-41f1-bb08-35b3d3537e2d
+11.394846000	10.20.4.11	10.20.4.10	GET	/nnrf-nfm/v1/nf-instances/c60d6ba2-f29c-41f1-9ad8-3776c2ddad5d
+11.394905000	10.20.4.11	10.20.4.10	GET	/nnrf-nfm/v1/nf-instances/c0313074-f29c-41f1-bb08-35b3d3537e2d
+11.549155000	10.20.4.15	10.20.4.11	PUT	/nnrf-nfm/v1/nf-instances/c0497fb2-f29c-41f1-ba51-1d95753d8822
+11.549302000	10.20.4.11	10.20.4.10	PUT	/nnrf-nfm/v1/nf-instances/c0497fb2-f29c-41f1-ba51-1d95753d8822
+11.550186000	10.20.4.10	10.20.4.11	POST	/nnrf-nfm/v1/nf-status-notify
+11.551173000	10.20.4.15	10.20.4.11	POST	/nnrf-nfm/v1/subscriptions
+11.551285000	10.20.4.15	10.20.4.11	POST	/nnrf-nfm/v1/subscriptions
+11.551326000	10.20.4.11	10.20.4.10	POST	/nnrf-nfm/v1/subscriptions
+11.551377000	10.20.4.15	10.20.4.11	GET	/nnrf-nfm/v1/nf-instances
+11.551752000	10.20.4.11	10.20.4.10	POST	/nnrf-nfm/v1/subscriptions
+11.551800000	10.20.4.11	10.20.4.10	GET	/nnrf-nfm/v1/nf-instances
+11.553569000	10.20.4.15	10.20.4.11	GET	/nnrf-nfm/v1/nf-instances/c5f1d59a-f29c-41f1-9462-0580790909bb
+11.553618000	10.20.4.15	10.20.4.11	GET	/nnrf-nfm/v1/nf-instances/c60d6ba2-f29c-41f1-9ad8-3776c2ddad5d
+11.553654000	10.20.4.15	10.20.4.11	GET	/nnrf-nfm/v1/nf-instances/c0313074-f29c-41f1-bb08-35b3d3537e2d
+11.553688000	10.20.4.15	10.20.4.11	GET	/nnrf-nfm/v1/nf-instances/c0497fb2-f29c-41f1-ba51-1d95753d8822
+11.553715000	10.20.4.11	10.20.4.10	GET	/nnrf-nfm/v1/nf-instances/c5f1d59a-f29c-41f1-9462-0580790909bb
+
+== icmp on N3 (GTP-U) (traffic/icmp_p3_n3.pcap)
+    3   0.000020    10.45.0.2 → 10.20.6.20   GTP/ICMP 142 Echo (ping) request  id=0x0007, seq=1/256, ttl=64
+    4   0.000207   10.20.6.20 → 10.45.0.2    GTP/ICMP 142 Echo (ping) reply    id=0x0007, seq=1/256, ttl=63 (request in 3)
+    5   1.019981    10.45.0.2 → 10.20.6.20   GTP/ICMP 142 Echo (ping) request  id=0x0007, seq=2/512, ttl=64
+    6   1.020094   10.20.6.20 → 10.45.0.2    GTP/ICMP 142 Echo (ping) reply    id=0x0007, seq=2/512, ttl=63 (request in 5)
+    7   2.044003    10.45.0.2 → 10.20.6.20   GTP/ICMP 142 Echo (ping) request  id=0x0007, seq=3/768, ttl=64
+    8   2.044152   10.20.6.20 → 10.45.0.2    GTP/ICMP 142 Echo (ping) reply    id=0x0007, seq=3/768, ttl=63 (request in 7)
+    9   3.044884    10.45.0.2 → 10.20.6.20   GTP/ICMP 142 Echo (ping) request  id=0x0007, seq=4/1024, ttl=64
+   10   3.045009   10.20.6.20 → 10.45.0.2    GTP/ICMP 142 Echo (ping) reply    id=0x0007, seq=4/1024, ttl=63 (request in 9)
+   11   4.060048    10.45.0.2 → 10.20.6.20   GTP/ICMP 142 Echo (ping) request  id=0x0007, seq=5/1280, ttl=64
+   12   4.060184   10.20.6.20 → 10.45.0.2    GTP/ICMP 142 Echo (ping) reply    id=0x0007, seq=5/1280, ttl=63 (request in 11)
+   15   5.084307    10.45.0.2 → 10.20.6.20   GTP/ICMP 142 Echo (ping) request  id=0x0007, seq=6/1536, ttl=64
+   16   5.084449   10.20.6.20 → 10.45.0.2    GTP/ICMP 142 Echo (ping) reply    id=0x0007, seq=6/1536, ttl=63 (request in 15)
+
+== icmp on N6 (traffic/icmp_p5_n6.pcap)
+    3   0.000021    10.45.0.2 → 10.20.6.20   ICMP 98 Echo (ping) request  id=0x0007, seq=1/256, ttl=63
+    4   0.000054   10.20.6.20 → 10.45.0.2    ICMP 98 Echo (ping) reply    id=0x0007, seq=1/256, ttl=64 (request in 3)
+    5   1.019947    10.45.0.2 → 10.20.6.20   ICMP 98 Echo (ping) request  id=0x0007, seq=2/512, ttl=63
+    6   1.019965   10.20.6.20 → 10.45.0.2    ICMP 98 Echo (ping) reply    id=0x0007, seq=2/512, ttl=64 (request in 5)
+    7   2.043985    10.45.0.2 → 10.20.6.20   ICMP 98 Echo (ping) request  id=0x0007, seq=3/768, ttl=63
+    8   2.044008   10.20.6.20 → 10.45.0.2    ICMP 98 Echo (ping) reply    id=0x0007, seq=3/768, ttl=64 (request in 7)
+    9   3.044856    10.45.0.2 → 10.20.6.20   ICMP 98 Echo (ping) request  id=0x0007, seq=4/1024, ttl=63
+   10   3.044877   10.20.6.20 → 10.45.0.2    ICMP 98 Echo (ping) reply    id=0x0007, seq=4/1024, ttl=64 (request in 9)
+   11   4.060015    10.45.0.2 → 10.20.6.20   ICMP 98 Echo (ping) request  id=0x0007, seq=5/1280, ttl=63
+   12   4.060043   10.20.6.20 → 10.45.0.2    ICMP 98 Echo (ping) reply    id=0x0007, seq=5/1280, ttl=64 (request in 11)
+   15   5.084305    10.45.0.2 → 10.20.6.20   ICMP 98 Echo (ping) request  id=0x0007, seq=6/1536, ttl=63
+   16   5.084322   10.20.6.20 → 10.45.0.2    ICMP 98 Echo (ping) reply    id=0x0007, seq=6/1536, ttl=64 (request in 15)
+
+== icmp protocol hierarchy on N3 (traffic/icmp_p3_n3.pcap)
+
+===================================================================
+Protocol Hierarchy Statistics
+Filter:
+
+eth                                      frames:24 bytes:3008
+  arp                                    frames:4 bytes:168
+  ip                                     frames:20 bytes:2840
+    udp                                  frames:20 bytes:2840
+      gtp                                frames:20 bytes:2840
+        ip                               frames:20 bytes:2840
+          icmp                           frames:20 bytes:2840
+===================================================================
+
+== http on N3 (GTP-U) (traffic/http_p3_n3.pcap)
+    1   0.000000    10.45.0.2 → 10.20.6.20   GTP/TCP 118 36326 → 80 [SYN] Seq=0 Win=65280 Len=0 MSS=1360 SACK_PERM TSval=2191990863 TSecr=0 WS=128
+    2   0.000123   10.20.6.20 → 10.45.0.2    GTP/TCP 118 80 → 36326 [SYN, ACK] Seq=0 Ack=1 Win=65160 Len=0 MSS=1460 SACK_PERM TSval=1352818667 TSecr=2191990863 WS=128
+    3   0.000586    10.45.0.2 → 10.20.6.20   GTP/TCP 110 36326 → 80 [ACK] Seq=1 Ack=1 Win=65280 Len=0 TSval=2191990863 TSecr=1352818667
+    4   0.000628    10.45.0.2 → 10.20.6.20   GTP/HTTP 205 GET /?step2-20261208_001721 HTTP/1.1
+    5   0.000671   10.20.6.20 → 10.45.0.2    GTP/TCP 110 80 → 36326 [ACK] Seq=1 Ack=96 Win=65152 Len=0 TSval=1352818668 TSecr=2191990863
+    6   0.000780   10.20.6.20 → 10.45.0.2    GTP/TCP 349 HTTP/1.1 200 OK
+    7   0.000807   10.20.6.20 → 10.45.0.2    GTP/HTTP 1006 HTTP/1.1 200 OK  (text/html)
+    8   0.001146    10.45.0.2 → 10.20.6.20   GTP/TCP 110 36326 → 80 [ACK] Seq=96 Ack=240 Win=65152 Len=0 TSval=2191990864 TSecr=1352818668
+    9   0.001286    10.45.0.2 → 10.20.6.20   GTP/TCP 110 36326 → 80 [ACK] Seq=96 Ack=1136 Win=64256 Len=0 TSval=2191990864 TSecr=1352818668
+   10   0.001786    10.45.0.2 → 10.20.6.20   GTP/TCP 110 36326 → 80 [FIN, ACK] Seq=96 Ack=1136 Win=64256 Len=0 TSval=2191990864 TSecr=1352818668
+   11   0.001860   10.20.6.20 → 10.45.0.2    GTP/TCP 110 80 → 36326 [FIN, ACK] Seq=1136 Ack=97 Win=65152 Len=0 TSval=1352818669 TSecr=2191990864
+   12   0.002258    10.45.0.2 → 10.20.6.20   GTP/TCP 110 36326 → 80 [ACK] Seq=97 Ack=1137 Win=64256 Len=0 TSval=2191990865 TSecr=1352818669
+
+== http on N6 (traffic/http_p5_n6.pcap)
+    1   0.000000    10.45.0.2 → 10.20.6.20   TCP 74 36326 → 80 [SYN] Seq=0 Win=65280 Len=0 MSS=1360 SACK_PERM TSval=2191990863 TSecr=0 WS=128
+    2   0.000020   10.20.6.20 → 10.45.0.2    TCP 74 80 → 36326 [SYN, ACK] Seq=0 Ack=1 Win=65160 Len=0 MSS=1460 SACK_PERM TSval=1352818667 TSecr=2191990863 WS=128
+    3   0.000543    10.45.0.2 → 10.20.6.20   TCP 66 36326 → 80 [ACK] Seq=1 Ack=1 Win=65280 Len=0 TSval=2191990863 TSecr=1352818667
+    4   0.000572    10.45.0.2 → 10.20.6.20   HTTP 161 GET /?step2-20261208_001721 HTTP/1.1
+    5   0.000579   10.20.6.20 → 10.45.0.2    TCP 66 80 → 36326 [ACK] Seq=1 Ack=96 Win=65152 Len=0 TSval=1352818668 TSecr=2191990863
+    6   0.000667   10.20.6.20 → 10.45.0.2    TCP 305 HTTP/1.1 200 OK
+    7   0.000713   10.20.6.20 → 10.45.0.2    HTTP 962 HTTP/1.1 200 OK  (text/html)
+    8   0.001110    10.45.0.2 → 10.20.6.20   TCP 66 36326 → 80 [ACK] Seq=96 Ack=240 Win=65152 Len=0 TSval=2191990864 TSecr=1352818668
+    9   0.001232    10.45.0.2 → 10.20.6.20   TCP 66 36326 → 80 [ACK] Seq=96 Ack=1136 Win=64256 Len=0 TSval=2191990864 TSecr=1352818668
+   10   0.001733    10.45.0.2 → 10.20.6.20   TCP 66 36326 → 80 [FIN, ACK] Seq=96 Ack=1136 Win=64256 Len=0 TSval=2191990864 TSecr=1352818668
+   11   0.001762   10.20.6.20 → 10.45.0.2    TCP 66 80 → 36326 [FIN, ACK] Seq=1136 Ack=97 Win=65152 Len=0 TSval=1352818669 TSecr=2191990864
+   12   0.002217    10.45.0.2 → 10.20.6.20   TCP 66 36326 → 80 [ACK] Seq=97 Ack=1137 Win=64256 Len=0 TSval=2191990865 TSecr=1352818669
+
+== http protocol hierarchy on N3 (traffic/http_p3_n3.pcap)
+
+===================================================================
+Protocol Hierarchy Statistics
+Filter:
+
+eth                                      frames:12 bytes:2566
+  ip                                     frames:12 bytes:2566
+    udp                                  frames:12 bytes:2566
+      gtp                                frames:12 bytes:2566
+        ip                               frames:12 bytes:2566
+          tcp                            frames:12 bytes:2566
+            http                         frames:2 bytes:1211
+              data-text-lines            frames:1 bytes:1006
+                tcp.segments             frames:1 bytes:1006
+===================================================================
+
+== tcp on N3 (GTP-U) (traffic/tcp_p3_n3.pcap)
+    1   0.000000    10.45.0.2 → 10.20.6.21   GTP/TCP 118 40354 → 5201 [SYN] Seq=0 Win=65280 Len=0 MSS=1360 SACK_PERM TSval=3340239031 TSecr=0 WS=128
+    2   0.000132   10.20.6.21 → 10.45.0.2    GTP/TCP 118 5201 → 40354 [SYN, ACK] Seq=0 Ack=1 Win=65160 Len=0 MSS=1460 SACK_PERM TSval=2260706970 TSecr=3340239031 WS=128
+    3   0.000413    10.45.0.2 → 10.20.6.21   GTP/TCP 110 40354 → 5201 [ACK] Seq=1 Ack=1 Win=65280 Len=0 TSval=3340239032 TSecr=2260706970
+    4   0.000467    10.45.0.2 → 10.20.6.21   TCP 147 40354 → 5201 [PSH, ACK] Seq=1 Ack=1 Win=65280 Len=37 TSval=3340239032 TSecr=2260706970[Packet size limited during capture]
+    5   0.000510   10.20.6.21 → 10.45.0.2    GTP/TCP 110 5201 → 40354 [ACK] Seq=1 Ack=38 Win=65152 Len=0 TSval=2260706971 TSecr=3340239032
+    6   0.000568   10.20.6.21 → 10.45.0.2    TCP 111 5201 → 40354 [PSH, ACK] Seq=1 Ack=38 Win=65152 Len=1 TSval=2260706971 TSecr=3340239032[Malformed Packet]
+    7   0.000792    10.45.0.2 → 10.20.6.21   GTP/TCP 110 40354 → 5201 [ACK] Seq=38 Ack=2 Win=65280 Len=0 TSval=3340239032 TSecr=2260706971
+    8   0.000857    10.45.0.2 → 10.20.6.21   TCP 114 40354 → 5201 [PSH, ACK] Seq=38 Ack=2 Win=65280 Len=4 TSval=3340239032 TSecr=2260706971[Malformed Packet]
+    9   0.000869    10.45.0.2 → 10.20.6.21   TCP 254 40354 → 5201 [PSH, ACK] Seq=42 Ack=2 Win=65280 Len=144 TSval=3340239032 TSecr=2260706971[Packet size limited during capture]
+   10   0.000940   10.20.6.21 → 10.45.0.2    GTP/TCP 110 5201 → 40354 [ACK] Seq=2 Ack=186 Win=65024 Len=0 TSval=2260706971 TSecr=3340239032
+   11   0.000957   10.20.6.21 → 10.45.0.2    TCP 111 5201 → 40354 [PSH, ACK] Seq=2 Ack=186 Win=65024 Len=1 TSval=2260706971 TSecr=3340239032[Malformed Packet]
+   12   0.001351    10.45.0.2 → 10.20.6.21   GTP/TCP 118 40364 → 5201 [SYN] Seq=0 Win=65280 Len=0 MSS=1360 SACK_PERM TSval=534772710 TSecr=0 WS=128
+
+== tcp on N6 (traffic/tcp_p5_n6.pcap)
+    3   0.000025    10.45.0.2 → 10.20.6.21   TCP 74 40354 → 5201 [SYN] Seq=0 Win=65280 Len=0 MSS=1360 SACK_PERM TSval=3340239031 TSecr=0 WS=128
+    4   0.000045   10.20.6.21 → 10.45.0.2    TCP 74 5201 → 40354 [SYN, ACK] Seq=0 Ack=1 Win=65160 Len=0 MSS=1460 SACK_PERM TSval=2260706970 TSecr=3340239031 WS=128
+    5   0.000379    10.45.0.2 → 10.20.6.21   TCP 66 40354 → 5201 [ACK] Seq=1 Ack=1 Win=65280 Len=0 TSval=3340239032 TSecr=2260706970
+    6   0.000426    10.45.0.2 → 10.20.6.21   iPerf3 103 40354 → 5201 Cookie: "54c5n4ja6ta5hdu3uje4qfnxdxq3pzx2q7uv"
+    7   0.000433   10.20.6.21 → 10.45.0.2    TCP 66 5201 → 40354 [ACK] Seq=1 Ack=38 Win=65152 Len=0 TSval=2260706971 TSecr=3340239032
+    8   0.000481   10.20.6.21 → 10.45.0.2    iPerf3 67 5201 → 40354 PARAM_EXCHANGE(9)
+    9   0.000754    10.45.0.2 → 10.20.6.21   TCP 66 40354 → 5201 [ACK] Seq=38 Ack=2 Win=65280 Len=0 TSval=3340239032 TSecr=2260706971
+   10   0.000814    10.45.0.2 → 10.20.6.21   iPerf3 70 40354 → 5201 Next message is JSON of this length: 144
+   11   0.000829    10.45.0.2 → 10.20.6.21   iPerf3 210 40354 → 5201[Packet size limited during capture]
+   12   0.000849   10.20.6.21 → 10.45.0.2    TCP 66 5201 → 40354 [ACK] Seq=2 Ack=186 Win=65024 Len=0 TSval=2260706971 TSecr=3340239032
+   13   0.000880   10.20.6.21 → 10.45.0.2    iPerf3 67 5201 → 40354[BoundErrorUnreassembled Packet]
+   14   0.001316    10.45.0.2 → 10.20.6.21   TCP 74 40364 → 5201 [SYN] Seq=0 Win=65280 Len=0 MSS=1360 SACK_PERM TSval=534772710 TSecr=0 WS=128
+
+== tcp protocol hierarchy on N3 (traffic/tcp_p3_n3.pcap)
+
+===================================================================
+Protocol Hierarchy Statistics
+Filter:
+
+eth                                      frames:7531 bytes:8437263
+  ip                                     frames:7531 bytes:8437263
+    udp                                  frames:7531 bytes:8437263
+      gtp                                frames:7531 bytes:8437263
+        ip                               frames:7531 bytes:8437263
+          tcp                            frames:7531 bytes:8437263
+            iperf3                       frames:5700 bytes:8230065
+              _ws.short                  frames:5689 bytes:8228835
+              _ws.malformed              frames:11 bytes:1230
+===================================================================
+
+== udp on N3 (GTP-U) (traffic/udp_p3_n3.pcap)
+   13   0.639552    10.45.0.2 → 10.20.6.21   GTP/iPerf3 90 34266 → 5201 Establishing UDP connection...
+   14   0.639647   10.20.6.21 → 10.45.0.2    GTP/iPerf3 90 5201 → 34266 Establishing UDP connection...
+   18   0.640518    10.45.0.2 → 10.20.6.21   GTP/iPerf3 1434 34266 → 5201 [1] Time sent=6182106.8885460 length=1348 bytes
+   19   0.642587    10.45.0.2 → 10.20.6.21   GTP/iPerf3 1434 34266 → 5201 [2] Time sent=6182106.8905510 length=1348 bytes
+   20   0.643526    10.45.0.2 → 10.20.6.21   GTP/iPerf3 1434 34266 → 5201 [3] Time sent=6182106.8915780 length=1348 bytes
+   21   0.644627    10.45.0.2 → 10.20.6.21   GTP/iPerf3 1434 34266 → 5201 [4] Time sent=6182106.8925790 length=1348 bytes
+   22   0.645639    10.45.0.2 → 10.20.6.21   GTP/iPerf3 1434 34266 → 5201 [5] Time sent=6182106.8935830 length=1348 bytes
+   23   0.646540    10.45.0.2 → 10.20.6.21   GTP/iPerf3 1434 34266 → 5201 [6] Time sent=6182106.8945530 length=1348 bytes
+   24   0.647474    10.45.0.2 → 10.20.6.21   GTP/iPerf3 1434 34266 → 5201 [7] Time sent=6182106.8955510 length=1348 bytes
+   25   0.648631    10.45.0.2 → 10.20.6.21   GTP/iPerf3 1434 34266 → 5201 [8] Time sent=6182106.8965790 length=1348 bytes
+   26   0.649532    10.45.0.2 → 10.20.6.21   GTP/iPerf3 1434 34266 → 5201 [9] Time sent=6182106.8975500 length=1348 bytes
+   27   0.650619    10.45.0.2 → 10.20.6.21   GTP/iPerf3 1434 34266 → 5201 [10] Time sent=6182106.8985880 length=1348 bytes
+
+== udp on N6 (traffic/udp_p5_n6.pcap)
+   13   0.639577    10.45.0.2 → 10.20.6.21   iPerf3 46 34266 → 5201 Establishing UDP connection...
+   14   0.639625   10.20.6.21 → 10.45.0.2    iPerf3 46 5201 → 34266 Establishing UDP connection...
+   18   0.640546    10.45.0.2 → 10.20.6.21   iPerf3 1390 34266 → 5201 [1] Time sent=6182106.8885460 length=1348 bytes
+   19   0.642651    10.45.0.2 → 10.20.6.21   iPerf3 1390 34266 → 5201 [2] Time sent=6182106.8905510 length=1348 bytes
+   20   0.643552    10.45.0.2 → 10.20.6.21   iPerf3 1390 34266 → 5201 [3] Time sent=6182106.8915780 length=1348 bytes
+   21   0.644690    10.45.0.2 → 10.20.6.21   iPerf3 1390 34266 → 5201 [4] Time sent=6182106.8925790 length=1348 bytes
+   22   0.645702    10.45.0.2 → 10.20.6.21   iPerf3 1390 34266 → 5201 [5] Time sent=6182106.8935830 length=1348 bytes
+   23   0.646565    10.45.0.2 → 10.20.6.21   iPerf3 1390 34266 → 5201 [6] Time sent=6182106.8945530 length=1348 bytes
+   24   0.647504    10.45.0.2 → 10.20.6.21   iPerf3 1390 34266 → 5201 [7] Time sent=6182106.8955510 length=1348 bytes
+   25   0.648685    10.45.0.2 → 10.20.6.21   iPerf3 1390 34266 → 5201 [8] Time sent=6182106.8965790 length=1348 bytes
+   26   0.649594    10.45.0.2 → 10.20.6.21   iPerf3 1390 34266 → 5201 [9] Time sent=6182106.8975500 length=1348 bytes
+   27   0.650681    10.45.0.2 → 10.20.6.21   iPerf3 1390 34266 → 5201 [10] Time sent=6182106.8985880 length=1348 bytes
+
+== udp protocol hierarchy on N3 (traffic/udp_p3_n3.pcap)
+
+===================================================================
+Protocol Hierarchy Statistics
+Filter: 
+
+eth                                      frames:2812 bytes:3993441
+  ipv6                                   frames:1 bytes:70
+    icmpv6                               frames:1 bytes:70
+  ip                                     frames:2811 bytes:3993371
+    udp                                  frames:2811 bytes:3993371
+      gtp                                frames:2811 bytes:3993371
+        ip                               frames:2811 bytes:3993371
+          tcp                            frames:27 bytes:3803
+            iperf3                       frames:15 bytes:2467
+              _ws.short                  frames:4 bytes:1237
+              _ws.malformed              frames:11 bytes:1230
+          udp                            frames:2784 bytes:3989568
+            iperf3                       frames:2784 bytes:3989568
+              data                       frames:2782 bytes:3989388
+===================================================================

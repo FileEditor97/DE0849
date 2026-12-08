@@ -1,0 +1,69 @@
+===== http.txt =====
+$ curl -sS --max-time 5 -o /dev/null -w HTTP %{http_code} size=%{size_download}B connect=%{time_connect}s ttfb=%{time_starttransfer}s total=%{time_total}s local=%{local_ip}:%{local_port}\n http://10.20.6.20/?step2-20261208_001721
+HTTP 200 size=896B connect=0.000770s ttfb=0.001408s total=0.001531s local=10.45.0.2:36326
+exit code: 0
+
+===== icmp-1000.txt =====
+$ ping -c 5 -s 1000 10.20.6.20
+PING 10.20.6.20 (10.20.6.20) 1000(1028) bytes of data.
+1008 bytes from 10.20.6.20: icmp_seq=1 ttl=63 time=0.999 ms
+1008 bytes from 10.20.6.20: icmp_seq=2 ttl=63 time=0.839 ms
+1008 bytes from 10.20.6.20: icmp_seq=3 ttl=63 time=1.22 ms
+1008 bytes from 10.20.6.20: icmp_seq=4 ttl=63 time=0.979 ms
+1008 bytes from 10.20.6.20: icmp_seq=5 ttl=63 time=1.20 ms
+
+--- 10.20.6.20 ping statistics ---
+5 packets transmitted, 5 received, 0% packet loss, time 4015ms
+rtt min/avg/max/mdev = 0.839/1.047/1.224/0.144 ms
+exit code: 0
+
+===== icmp.txt =====
+$ ping -c 10 10.20.6.20
+PING 10.20.6.20 (10.20.6.20) 56(84) bytes of data.
+64 bytes from 10.20.6.20: icmp_seq=1 ttl=63 time=0.729 ms
+64 bytes from 10.20.6.20: icmp_seq=2 ttl=63 time=0.863 ms
+64 bytes from 10.20.6.20: icmp_seq=3 ttl=63 time=1.05 ms
+64 bytes from 10.20.6.20: icmp_seq=4 ttl=63 time=0.731 ms
+64 bytes from 10.20.6.20: icmp_seq=5 ttl=63 time=0.913 ms
+64 bytes from 10.20.6.20: icmp_seq=6 ttl=63 time=1.16 ms
+64 bytes from 10.20.6.20: icmp_seq=7 ttl=63 time=1.04 ms
+64 bytes from 10.20.6.20: icmp_seq=8 ttl=63 time=1.23 ms
+64 bytes from 10.20.6.20: icmp_seq=9 ttl=63 time=0.975 ms
+64 bytes from 10.20.6.20: icmp_seq=10 ttl=63 time=0.948 ms
+
+--- 10.20.6.20 ping statistics ---
+10 packets transmitted, 10 received, 0% packet loss, time 9089ms
+rtt min/avg/max/mdev = 0.729/0.964/1.231/0.157 ms
+exit code: 0
+
+===== tcp.txt =====
+$ iperf3 -c 10.20.6.21 -t 3 -b 20M
+Connecting to host 10.20.6.21, port 5201
+[  5] local 10.45.0.2 port 40364 connected to 10.20.6.21 port 5201
+[ ID] Interval           Transfer     Bitrate         Retr  Cwnd
+[  5]   0.00-1.00   sec  2.50 MBytes  21.0 Mbits/sec    5   90.8 KBytes       
+[  5]   1.00-2.00   sec  2.38 MBytes  19.9 Mbits/sec    0    108 KBytes       
+[  5]   2.00-3.00   sec  2.38 MBytes  19.9 Mbits/sec    0    122 KBytes       
+- - - - - - - - - - - - - - - - - - - - - - - - -
+[ ID] Interval           Transfer     Bitrate         Retr
+[  5]   0.00-3.00   sec  7.25 MBytes  20.3 Mbits/sec    5             sender
+[  5]   0.00-3.00   sec  7.25 MBytes  20.3 Mbits/sec                  receiver
+
+iperf Done.
+exit code: 0
+
+===== udp.txt =====
+$ iperf3 -c 10.20.6.21 -u -t 3 -b 10M
+Connecting to host 10.20.6.21, port 5201
+[  5] local 10.45.0.2 port 34266 connected to 10.20.6.21 port 5201
+[ ID] Interval           Transfer     Bitrate         Total Datagrams
+[  5]   0.00-1.00   sec  1.19 MBytes  10.0 Mbits/sec  927  
+[  5]   1.00-2.00   sec  1.19 MBytes  10.0 Mbits/sec  927  
+[  5]   2.00-3.00   sec  1.19 MBytes  10.0 Mbits/sec  928  
+- - - - - - - - - - - - - - - - - - - - - - - - -
+[ ID] Interval           Transfer     Bitrate         Jitter    Lost/Total Datagrams
+[  5]   0.00-3.00   sec  3.58 MBytes  10.0 Mbits/sec  0.000 ms  0/2782 (0%)  sender
+[  5]   0.00-3.00   sec  3.58 MBytes  10.0 Mbits/sec  0.048 ms  0/2782 (0%)  receiver
+
+iperf Done.
+exit code: 0

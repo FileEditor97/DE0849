@@ -1,9 +1,9 @@
 # Project 1 - Scenario B: Advanced Software-Based 5G Telecommunications Network
 
-Plan: [PLAN.md](_PLAN.md). Current state: deployed and verified on the VM; Step 2 done, monitoring and measurements next.
+Deployment, traffic analysis, monitoring and measurements of a 5G standalone lab (Open5GS, UERANSIM).
 
 ## Results
-- [Step 1 verification](results/step1_20261208_132509.txt)
+- [Step 1 verification](docs/step1_verification.txt)
 - [Step 2: traffic and protocol analysis](docs/step2_analysis.md)
 - [Step 3: baseline and degraded conditions](docs/step3_analysis.md)
 - [Monitoring check and dashboard](docs/phase3_monitoring.md)
@@ -68,11 +68,11 @@ Check on the VM: `sudo bash scripts/monitoring-check.sh restart` (writes `result
 
 Setup in Grafana:
 1. Add a Prometheus data source: `http://<VM address>:9090` (check the address with `hostname -I`). Save & test.
-2. Dashboards > New > Import, upload [grafana/dashboards/scenario-b.json](grafana/scenario-b.json) and select that data source.
-3. Import [grafana/dashboards/scenario-b-topology.json](grafana/scenario-b-topology.json) the same way: a live topology
+2. Dashboards > New > Import, upload [grafana/scenario-b.json](grafana/scenario-b.json) and select that data source.
+3. Import [grafana/scenario-b-topology.json](grafana/scenario-b-topology.json) the same way: a live topology
    (canvas panel) plus tunnel overhead, buffer drops, packet rates and control-plane counters.
 
-Check that every dashboard query returns data: `python3 analysis/check_dashboard.py grafana/dashboards/*.json` (on the VM).
+Check that every dashboard query returns data: `python3 analysis/check_dashboard.py grafana/*.json` (on the VM).
 
 Notes:
 - The dashboard shows UTC, like the logs and captures. Throughput and retransmission panels show the rate between the last two samples (5 s).

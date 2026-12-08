@@ -1,0 +1,242 @@
+
+==================== Host ====================
+Tue Dec  8 13:22:02 UTC 2026
+10.2.0.12 172.17.0.1 10.0.4.1 10.0.3.2 10.20.4.1 10.20.1.1 10.20.6.1 10.20.5.1 10.20.2.1 10.20.3.1 10.20.7.1
+NAMES                    STATUS
+scenario-b-ue-probe      Up 17 minutes
+scenario-b-ue-node       Up 17 minutes
+scenario-b-prometheus    Up 17 minutes
+scenario-b-ue            Up 17 minutes (healthy)
+scenario-b-pushgateway   Up 17 minutes
+scenario-b-upf-node      Up 17 minutes
+scenario-b-gnb           Up 13 hours (healthy)
+scenario-b-amf           Up 13 hours (healthy)
+scenario-b-nssf          Up 13 hours
+scenario-b-pcf           Up 13 hours
+scenario-b-ausf          Up 13 hours
+scenario-b-udr           Up 13 hours
+scenario-b-udm           Up 13 hours
+scenario-b-smf           Up 13 hours
+scenario-b-bsf           Up 13 hours
+scenario-b-scp           Up 13 hours
+scenario-b-provision     Exited (0) 17 minutes ago
+scenario-b-upf           Up 13 hours
+scenario-b-nrf           Up 13 hours
+scenario-b-nginx         Up 14 hours
+scenario-b-iperf3        Up 14 hours
+scenario-b-mongodb       Up 14 hours (healthy)
+
+==================== Prometheus targets and probes ====================
+# up
+{"status":"success","data":{"resultType":"vector","result":[{"metric":{"__name__":"up","instance":"10.20.7.31:9091","job":"pushgateway"},"value":[1796736122.281,"1"]},{"metric":{"__name__":"up","instance":"10.20.5.14:9100","job":"node","node":"upf"},"value":[1796736122.281,"1"]},{"metric":{"__name__":"up","instance":"http://10.20.6.20/","job":"blackbox-http"},"value":[1796736122.281,"1"]},{"metric":{"__name__":"up","instance":"10.20.4.17:9090","job":"open5gs","nf":"pcf"},"value":[1796736122.281,"1"]},{"metric":{"__name__":"up","instance":"10.20.4.12:9090","job":"open5gs","nf":"amf"},"value":[1796736122.281,"1"]},{"metric":{"__name__":"up","instance":"10.20.5.14:9090","job":"open5gs","nf":"upf"},"value":[1796736122.281,"1"]},{"metric":{"__name__":"up","instance":"10.20.1.20:9100","job":"node","node":"ue"},"value":[1796736122.281,"1"]},{"metric":{"__name__":"up","instance":"10.20.4.13:9090","job":"open5gs","nf":"smf"},"value":[1796736122.281,"1"]},{"metric":{"__name__":"up","instance":"10.20.6.20","job":"blackbox-icmp"},"value":[1796736122.281,"1"]}]}}
+# probe_success
+{"status":"success","data":{"resultType":"vector","result":[{"metric":{"__name__":"probe_success","instance":"http://10.20.6.20/","job":"blackbox-http"},"value":[1796736122.289,"1"]},{"metric":{"__name__":"probe_success","instance":"10.20.6.20","job":"blackbox-icmp"},"value":[1796736122.289,"1"]}]}}
+# probe_icmp_duration_seconds{phase="rtt"}
+{"status":"success","data":{"resultType":"vector","result":[{"metric":{"__name__":"probe_icmp_duration_seconds","instance":"10.20.6.20","job":"blackbox-icmp","phase":"rtt"},"value":[1796736122.297,"0.000605771"]}]}}
+# probe_http_duration_seconds
+{"status":"success","data":{"resultType":"vector","result":[{"metric":{"__name__":"probe_http_duration_seconds","instance":"http://10.20.6.20/","job":"blackbox-http","phase":"connect"},"value":[1796736122.305,"0.00177683"]},{"metric":{"__name__":"probe_http_duration_seconds","instance":"http://10.20.6.20/","job":"blackbox-http","phase":"processing"},"value":[1796736122.305,"0.00129029"]},{"metric":{"__name__":"probe_http_duration_seconds","instance":"http://10.20.6.20/","job":"blackbox-http","phase":"resolve"},"value":[1796736122.305,"0.000003811"]},{"metric":{"__name__":"probe_http_duration_seconds","instance":"http://10.20.6.20/","job":"blackbox-http","phase":"tls"},"value":[1796736122.305,"0"]},{"metric":{"__name__":"probe_http_duration_seconds","instance":"http://10.20.6.20/","job":"blackbox-http","phase":"transfer"},"value":[1796736122.305,"0.000113369"]}]}}
+
+==================== Counters used by the dashboard ====================
+# node_netstat_Tcp_RetransSegs
+{"status":"success","data":{"resultType":"vector","result":[{"metric":{"__name__":"node_netstat_Tcp_RetransSegs","instance":"10.20.5.14:9100","job":"node","node":"upf"},"value":[1796736122.314,"0"]},{"metric":{"__name__":"node_netstat_Tcp_RetransSegs","instance":"10.20.1.20:9100","job":"node","node":"ue"},"value":[1796736122.314,"410"]}]}}
+# node_netstat_Udp_RcvbufErrors
+{"status":"success","data":{"resultType":"vector","result":[{"metric":{"__name__":"node_netstat_Udp_RcvbufErrors","instance":"10.20.5.14:9100","job":"node","node":"upf"},"value":[1796736122.322,"177"]},{"metric":{"__name__":"node_netstat_Udp_RcvbufErrors","instance":"10.20.1.20:9100","job":"node","node":"ue"},"value":[1796736122.322,"0"]}]}}
+# node_network_receive_bytes_total{node="upf"}
+{"status":"success","data":{"resultType":"vector","result":[{"metric":{"__name__":"node_network_receive_bytes_total","device":"lo","instance":"10.20.5.14:9100","job":"node","node":"upf"},"value":[1796736122.330,"3623"]},{"metric":{"__name__":"node_network_receive_bytes_total","device":"n3","instance":"10.20.5.14:9100","job":"node","node":"upf"},"value":[1796736122.330,"402879753"]},{"metric":{"__name__":"node_network_receive_bytes_total","device":"n4","instance":"10.20.5.14:9100","job":"node","node":"upf"},"value":[1796736122.330,"868004"]},{"metric":{"__name__":"node_network_receive_bytes_total","device":"n6","instance":"10.20.5.14:9100","job":"node","node":"upf"},"value":[1796736122.330,"6804590"]},{"metric":{"__name__":"node_network_receive_bytes_total","device":"ogstun","instance":"10.20.5.14:9100","job":"node","node":"upf"},"value":[1796736122.330,"386504290"]}]}}
+
+==================== Open5GS metrics: amf ====================
+gnb 1
+
+fivegs_amffunction_mm_confupdate 2
+
+fivegs_amffunction_rm_reginitreq 2
+
+fivegs_amffunction_rm_regemergreq 0
+
+fivegs_amffunction_mm_paging5greq 0
+
+fivegs_amffunction_rm_regperiodreq 0
+
+fivegs_amffunction_mm_confupdatesucc 0
+
+fivegs_amffunction_rm_reginitsucc 2
+
+fivegs_amffunction_amf_authreject 0
+
+fivegs_amffunction_rm_regmobreq 0
+
+amf_session 1
+
+fivegs_amffunction_rm_regmobsucc 0
+
+fivegs_amffunction_amf_authreq 3
+
+fivegs_amffunction_rm_regemergsucc 0
+
+fivegs_amffunction_mm_paging5gsucc 0
+
+ran_ue 1
+
+fivegs_amffunction_rm_regperiodsucc 0
+
+
+fivegs_amffunction_rm_registeredsubnbr{plmnid="99970",snssai="1"} 1
+
+
+
+
+
+fivegs_amffunction_amf_authfail{cause="21"} 1
+
+
+
+
+
+
+
+
+
+==================== Open5GS metrics: smf ====================
+gn_rx_createpdpcontextreq 0
+
+gn_rx_deletepdpcontextreq 0
+
+gtp1_pdpctxs_active 0
+
+pfcp_peers_active 1
+
+fivegs_smffunction_sm_n4sessionreport 0
+
+ues_active 1
+
+gtp2_sessions_active 0
+
+pfcp_sessions_active 1
+
+s5c_rx_createsession 0
+
+s5c_rx_deletesession 0
+
+gtp_new_node_failed 0
+
+s5c_rx_parse_failed 0
+
+fivegs_smffunction_sm_n4sessionreportsucc 0
+
+fivegs_smffunction_sm_n4sessionestabreq 0
+
+bearers_active 1
+
+gn_rx_parse_failed 0
+
+gtp_peers_active 0
+
+
+
+
+
+
+
+fivegs_smffunction_sm_sessionnbr{plmnid="99970",snssai="1"} 1
+
+fivegs_smffunction_sm_pdusessioncreationreq{plmnid="",snssai=""} 2
+fivegs_smffunction_sm_pdusessioncreationreq{plmnid="99970",snssai="1"} 2
+
+fivegs_smffunction_sm_pdusessioncreationsucc{plmnid="99970",snssai="1"} 4
+
+fivegs_smffunction_sm_qos_flow_nbr{plmnid="99970",snssai="1",fiveqi="9"} 2
+
+
+
+
+
+
+
+
+
+
+
+==================== Open5GS metrics: pcf ====================
+fivegs_pcffunction_pa_policyamassoreq{plmnid="99970",snssai="1"} 2
+
+fivegs_pcffunction_pa_policyamassosucc{plmnid="99970",snssai="1"} 2
+
+fivegs_pcffunction_pa_policysmassoreq{plmnid="99970",snssai="1"} 2
+
+fivegs_pcffunction_pa_policysmassosucc{plmnid="99970",snssai="1"} 2
+
+fivegs_pcffunction_pa_sessionnbr{plmnid="99970",snssai="1"} 1
+
+
+
+
+
+
+
+
+
+==================== Open5GS metrics: upf ====================
+fivegs_ep_n3_gtp_indatapktn3upf 0
+
+fivegs_ep_n3_gtp_outdatapktn3upf 0
+
+fivegs_upffunction_sm_n4sessionestabreq 2
+
+fivegs_upffunction_sm_n4sessionreport 0
+
+fivegs_upffunction_sm_n4sessionreportsucc 0
+
+fivegs_upffunction_upf_sessionnbr 1
+
+pfcp_peers_active 1
+
+
+
+
+fivegs_upffunction_upf_qosflows{dnn="internet"} 1
+
+
+
+
+
+
+
+
+
+==================== Sidecar logs ====================
+--- ue-probe
+time=2026-12-08T13:04:21.315Z level=INFO source=main.go:106 msg="Starting blackbox_exporter" version="(version=0.30.0, branch=HEAD, revision=7e14eb2dbd65c994e7246622061ff61a33f942d2)"
+time=2026-12-08T13:04:21.317Z level=INFO source=main.go:107 msg="(go=go1.27.4, platform=linux/amd64, user=root@648c18f3c9ac, date=20261205-19:31:08, tags=unknown)"
+time=2026-12-08T13:04:21.317Z level=INFO source=config.go:144 msg="Configuration file change detected, reloading the configuration."
+time=2026-12-08T13:04:21.317Z level=INFO source=main.go:119 msg="Loaded config file"
+time=2026-12-08T13:04:21.318Z level=INFO source=tls_config.go:487 msg="Listening on" address=10.20.1.20:9115
+time=2026-12-08T13:04:21.318Z level=INFO source=tls_config.go:489 msg="TLS is disabled." http2=false address=10.20.1.20:9115
+time=2026-12-08T13:08:33.726Z level=ERROR source=http.go:602 msg="Error for HTTP request" module=http target=http://10.20.6.20/ err="Get \"http://10.20.6.20/\": context deadline exceeded"
+time=2026-12-08T13:08:33.726Z level=ERROR source=handler.go:145 msg="Probe failed" module=http target=http://10.20.6.20/ duration_seconds=3.00191488
+--- ue-node
+time=2026-12-08T13:04:21.446Z level=INFO source=node_exporter.go:131 msg="Enabled collectors"
+time=2026-12-08T13:04:21.446Z level=INFO source=node_exporter.go:137 msg=netdev
+time=2026-12-08T13:04:21.446Z level=INFO source=node_exporter.go:137 msg=netstat
+time=2026-12-08T13:04:21.446Z level=INFO source=bootstrap.go:278 msg="Starting node_exporter" version="(version=1.13.1, branch=HEAD, revision=0192dd896337e6eeb5935024cd5d8aec431caf3a)"
+time=2026-12-08T13:04:21.446Z level=INFO source=bootstrap.go:279 msg="Build context" build_context="(go=go1.27.4, platform=linux/amd64, user=root@d3f5950ebf9a, date=20261119-17:46:47, tags=unknown)"
+time=2026-12-08T13:04:21.446Z level=INFO source=tls_config.go:395 msg="Listening on" address=10.20.1.20:9100
+time=2026-12-08T13:04:21.446Z level=INFO source=tls_config.go:398 msg="TLS is disabled." http2=false address=10.20.1.20:9100
+--- upf-node
+time=2026-12-08T13:04:19.432Z level=INFO source=node_exporter.go:137 msg=cpu
+time=2026-12-08T13:04:19.432Z level=INFO source=node_exporter.go:137 msg=meminfo
+time=2026-12-08T13:04:19.432Z level=INFO source=node_exporter.go:137 msg=netdev
+time=2026-12-08T13:04:19.432Z level=INFO source=node_exporter.go:137 msg=netstat
+time=2026-12-08T13:04:19.432Z level=INFO source=bootstrap.go:278 msg="Starting node_exporter" version="(version=1.13.1, branch=HEAD, revision=0192dd896337e6eeb5935024cd5d8aec431caf3a)"
+time=2026-12-08T13:04:19.432Z level=INFO source=bootstrap.go:279 msg="Build context" build_context="(go=go1.27.4, platform=linux/amd64, user=root@d3f5950ebf9a, date=20261119-17:46:47, tags=unknown)"
+time=2026-12-08T13:04:19.433Z level=INFO source=tls_config.go:395 msg="Listening on" address=10.20.5.14:9100
+time=2026-12-08T13:04:19.433Z level=INFO source=tls_config.go:398 msg="TLS is disabled." http2=false address=10.20.5.14:9100
+--- prometheus
+time=2026-12-08T13:04:19.941Z level=INFO source=head.go:987 msg="WAL replay completed" component=tsdb checkpoint_replay_duration=28.556µs wal_replay_duration=219.615µs wbl_replay_duration=140ns chunk_snapshot_load_duration=0s mmap_chunk_replay_duration=910ns total_replay_duration=282.58µs
+time=2026-12-08T13:04:19.943Z level=INFO source=main.go:1542 msg="filesystem information" fs_type=EXT4_SUPER_MAGIC
+time=2026-12-08T13:04:19.944Z level=INFO source=main.go:1545 msg="TSDB started"
+time=2026-12-08T13:04:19.944Z level=INFO source=main.go:1744 msg="Loading configuration file" filename=/config/prometheus.yml
+time=2026-12-08T13:04:19.944Z level=INFO source=main.go:1148 msg="TSDB retention updated" duration=30d size=0B percentage=0
+time=2026-12-08T13:04:19.945Z level=INFO source=main.go:1786 msg="Completed loading of configuration file" db_storage=107.713µs remote_storage=1.755µs web_handler=415ns query_engine=866ns scrape=313.634µs scrape_sd=51.019µs notify=1.296µs notify_sd=1.185µs rules=1.388µs tracing=3.799µs filename=/config/prometheus.yml totalDuration=978.069µs
+time=2026-12-08T13:04:19.945Z level=INFO source=main.go:1506 msg="Server is ready to receive web requests."
+time=2026-12-08T13:04:19.945Z level=INFO source=manager.go:235 msg="Starting rule manager..." component="rule manager"
+Saved to results/metrics_sample.txt

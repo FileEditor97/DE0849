@@ -8,6 +8,7 @@ Both files are above 500MB so the raw files won't be provided.
 3 s single-stream iperf3 TCP test, UE 10.0.1.10 -> server 10.0.4.20:5201, upload direction.
 Two connections: control (client port 55512) and data (55524).
 
+Excerpts of both captures are in step2_captures.zip (bulk_tcp/).
 step2_tcp_ue.pcap - UE side - 538458 packets
 step2_tcp_dn.pcap - data-network side 536359 packets
 

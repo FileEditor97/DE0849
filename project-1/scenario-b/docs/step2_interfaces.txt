@@ -1,0 +1,144 @@
+== Network scenario-b-ran
+bridge=br-ran subnet=10.20.1.0/24
+  scenario-b-ue 10.20.1.20/24
+  scenario-b-gnb 10.20.1.10/24
+-- host ports of br-ran
+veth371eae6@if3  UP             02:ca:10:03:b2:25 <BROADCAST,MULTICAST,UP,LOWER_UP>
+vethb1c9b52@if2  UP             86:9d:54:27:10:96 <BROADCAST,MULTICAST,UP,LOWER_UP>
+== Network scenario-b-n2
+bridge=br-n2 subnet=10.20.2.0/24
+  scenario-b-amf 10.20.2.12/24
+  scenario-b-gnb 10.20.2.10/24
+-- host ports of br-n2
+veth152e00a@if2  UP             5a:35:f3:1a:f9:c0 <BROADCAST,MULTICAST,UP,LOWER_UP>
+veth0d77c7e@if4  UP             ce:31:77:44:4b:d8 <BROADCAST,MULTICAST,UP,LOWER_UP>
+== Network scenario-b-n3
+bridge=br-n3 subnet=10.20.3.0/24
+  scenario-b-upf 10.20.3.14/24
+  scenario-b-gnb 10.20.3.10/24
+-- host ports of br-n3
+veth46bcc07@if3  UP             36:08:04:0d:0a:05 <BROADCAST,MULTICAST,UP,LOWER_UP>
+vethece2d97@if2  UP             b6:7c:a9:08:bc:54 <BROADCAST,MULTICAST,UP,LOWER_UP>
+== Network scenario-b-sbi
+bridge=br-sbi subnet=10.20.4.0/24
+  scenario-b-mongodb 10.20.4.20/24
+  scenario-b-scp 10.20.4.11/24
+  scenario-b-ausf 10.20.4.16/24
+  scenario-b-pcf 10.20.4.17/24
+  scenario-b-bsf 10.20.4.19/24
+  scenario-b-nssf 10.20.4.18/24
+  scenario-b-nrf 10.20.4.10/24
+  scenario-b-smf 10.20.4.13/24
+  scenario-b-amf 10.20.4.12/24
+  scenario-b-udr 10.20.4.14/24
+  scenario-b-udm 10.20.4.15/24
+-- host ports of br-sbi
+veth62583d7@if2  UP             b2:ad:a1:b0:be:28 <BROADCAST,MULTICAST,UP,LOWER_UP>
+vethc9df427@if2  UP             ae:fe:6c:af:08:ba <BROADCAST,MULTICAST,UP,LOWER_UP>
+veth85265e2@if2  UP             66:ff:37:e5:4a:3c <BROADCAST,MULTICAST,UP,LOWER_UP>
+vethcbd7038@if2  UP             ae:c0:b0:20:ee:ed <BROADCAST,MULTICAST,UP,LOWER_UP>
+veth59fc5eb@if2  UP             fa:8f:b3:6c:3a:e0 <BROADCAST,MULTICAST,UP,LOWER_UP>
+vethdc9a7dc@if2  UP             f6:2b:41:e1:84:9e <BROADCAST,MULTICAST,UP,LOWER_UP>
+vethedaa7fd@if2  UP             ce:80:b1:8f:7c:64 <BROADCAST,MULTICAST,UP,LOWER_UP>
+vethb6d276f@if2  UP             a6:e4:2d:51:33:68 <BROADCAST,MULTICAST,UP,LOWER_UP>
+vethb8ded16@if2  UP             a2:5d:0b:cb:52:bb <BROADCAST,MULTICAST,UP,LOWER_UP>
+vethc98fbc0@if3  UP             4a:76:55:b7:02:e9 <BROADCAST,MULTICAST,UP,LOWER_UP>
+veth0fad1f0@if3  UP             2a:a9:67:a4:8b:72 <BROADCAST,MULTICAST,UP,LOWER_UP>
+== Network scenario-b-n4
+bridge=br-n4 subnet=10.20.5.0/24
+  scenario-b-upf 10.20.5.14/24
+  scenario-b-smf 10.20.5.13/24
+-- host ports of br-n4
+veth8b2d710@if4  UP             ba:73:53:fa:02:43 <BROADCAST,MULTICAST,UP,LOWER_UP>
+veth0d4ae7b@if2  UP             ee:ed:e5:58:15:a5 <BROADCAST,MULTICAST,UP,LOWER_UP>
+== Network scenario-b-n6
+bridge=br-n6 subnet=10.20.6.0/24
+  scenario-b-upf 10.20.6.14/24
+  scenario-b-iperf3 10.20.6.21/24
+  scenario-b-nginx 10.20.6.20/24
+-- host ports of br-n6
+veth5e368c3@if2  UP             26:fe:cc:33:c9:42 <BROADCAST,MULTICAST,UP,LOWER_UP>
+veth13acb80@if2  UP             82:4c:9c:02:43:9e <BROADCAST,MULTICAST,UP,LOWER_UP>
+vethedf5e6c@if2  UP             16:27:80:1d:56:3c <BROADCAST,MULTICAST,UP,LOWER_UP>
+
+== Container interfaces (name@ifN: N is the host interface index) and start times
+-- ue  started 2026-12-08T00:17:52.225330833Z
+  1: lo  peer-ifindex=1  mtu=65536
+  2: ran  peer-ifindex=196  mtu=1500
+  3: uesimtun0  peer-ifindex=3  mtu=1400
+-- gnb  started 2026-12-08T00:17:43.892534252Z
+  1: lo  peer-ifindex=1  mtu=65536
+  4: n2  peer-ifindex=195  mtu=1500
+  2: n3  peer-ifindex=193  mtu=1500
+  3: ran  peer-ifindex=194  mtu=1500
+-- amf  started 2026-12-08T00:17:29.244196732Z
+  1: lo  peer-ifindex=1  mtu=65536
+  2: n2  peer-ifindex=191  mtu=1500
+  3: sbi  peer-ifindex=192  mtu=1500
+-- smf  started 2026-12-08T00:17:29.023976533Z
+  1: lo  peer-ifindex=1  mtu=65536
+  2: n4  peer-ifindex=189  mtu=1500
+  3: sbi  peer-ifindex=190  mtu=1500
+-- upf  started 2026-12-08T00:17:28.786905657Z
+  1: lo  peer-ifindex=1  mtu=65536
+  3: n3  peer-ifindex=187  mtu=1500
+  4: n4  peer-ifindex=188  mtu=1500
+  2: n6  peer-ifindex=186  mtu=1500
+  5: ogstun  peer-ifindex=5  mtu=1500
+-- nrf  started 2026-12-08T00:17:27.334858017Z
+  1: lo  peer-ifindex=1  mtu=65536
+  2: sbi  peer-ifindex=178  mtu=1500
+-- scp  started 2026-12-08T00:17:27.515635693Z
+  1: lo  peer-ifindex=1  mtu=65536
+  2: sbi  peer-ifindex=179  mtu=1500
+-- ausf  started 2026-12-08T00:17:28.027618984Z
+  1: lo  peer-ifindex=1  mtu=65536
+  2: sbi  peer-ifindex=182  mtu=1500
+-- udm  started 2026-12-08T00:17:27.853849951Z
+  1: lo  peer-ifindex=1  mtu=65536
+  2: sbi  peer-ifindex=181  mtu=1500
+-- udr  started 2026-12-08T00:17:27.701043255Z
+  1: lo  peer-ifindex=1  mtu=65536
+  2: sbi  peer-ifindex=180  mtu=1500
+-- pcf  started 2026-12-08T00:17:28.186279935Z
+  1: lo  peer-ifindex=1  mtu=65536
+  2: sbi  peer-ifindex=183  mtu=1500
+-- nssf  started 2026-12-08T00:17:28.38284125Z
+  1: lo  peer-ifindex=1  mtu=65536
+  2: sbi  peer-ifindex=184  mtu=1500
+-- bsf  started 2026-12-08T00:17:28.584636999Z
+  1: lo  peer-ifindex=1  mtu=65536
+  2: sbi  peer-ifindex=185  mtu=1500
+-- mongodb  started 2026-12-07T22:55:30.222755296Z
+  1: lo  peer-ifindex=1  mtu=65536
+  2: sbi  peer-ifindex=60  mtu=1500
+-- nginx  started 2026-12-07T22:55:29.723138757Z
+  1: lo  peer-ifindex=1  mtu=65536
+  2: n6  peer-ifindex=55  mtu=1500
+-- iperf3  started 2026-12-07T22:55:30.057726221Z
+  1: lo  peer-ifindex=1  mtu=65536
+  2: n6  peer-ifindex=59  mtu=1500
+
+== Host veth indexes
+  55: veth5e368c3@if2
+  59: veth13acb80@if2
+  60: veth62583d7@if2
+  178: vethc9df427@if2
+  179: veth85265e2@if2
+  180: vethcbd7038@if2
+  181: veth59fc5eb@if2
+  182: vethdc9a7dc@if2
+  183: vethedaa7fd@if2
+  184: vethb6d276f@if2
+  185: vethb8ded16@if2
+  186: vethedf5e6c@if2
+  187: veth46bcc07@if3
+  188: veth8b2d710@if4
+  189: veth0d4ae7b@if2
+  190: vethc98fbc0@if3
+  191: veth152e00a@if2
+  192: veth0fad1f0@if3
+  193: vethece2d97@if2
+  194: veth371eae6@if3
+  195: veth0d77c7e@if4
+  196: vethb1c9b52@if2

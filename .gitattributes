@@ -2,3 +2,6 @@
 *.yaml text eol=lf
 .env   text eol=lf
 *.toml text eol=lf
+*.pcap binary
+*.zip  binary
+*.png  binary

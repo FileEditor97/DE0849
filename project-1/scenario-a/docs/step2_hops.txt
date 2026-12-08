@@ -1,0 +1,137 @@
+Scenario A packets across capture points: step2_20261208_180529
+
+== icmp
+  point                      up   down  TTL up   TTL down  first uplink frame: source MAC > destination MAC
+  p1 UE                      10     10  64       61        42:67:63:d8:45:df > 0a:1b:9f:90:0b:e6
+  p2 after access            10     10  63       62        a2:52:37:26:e9:f8 > 1a:26:91:76:af:cc
+  p3 after core              10     10  62       63        7e:2b:3c:9e:75:b7 > fe:20:ae:8c:04:bf
+  p4 br-dn                   10     10  61       64        f2:27:94:b4:9c:97 > 3a:59:7b:35:f9:d0
+  p5 server                  10     10  61       64        f2:27:94:b4:9c:97 > 3a:59:7b:35:f9:d0
+  up   p1 -> p2: median    13.6 us, 0 of 10 missing
+  up   p2 -> p3: median     4.1 us, 0 of 10 missing
+  up   p3 -> p4: median    13.1 us, 0 of 10 missing
+  up   p4 -> p5: median     3.8 us, 0 of 10 missing
+  down p5 -> p4: median     0.0 us, 0 of 10 missing
+  down p4 -> p3: median     4.1 us, 0 of 10 missing
+  down p3 -> p2: median     1.9 us, 0 of 10 missing
+  down p2 -> p1: median     1.9 us, 0 of 10 missing
+  protocols at p1: ICMP; IP fragments: 0
+
+== icmp-1000
+  point                      up   down  TTL up   TTL down  first uplink frame: source MAC > destination MAC
+  p1 UE                       5      5  64       61        42:67:63:d8:45:df > 0a:1b:9f:90:0b:e6
+  p2 after access             5      5  63       62        a2:52:37:26:e9:f8 > 1a:26:91:76:af:cc
+  p3 after core               5      5  62       63        7e:2b:3c:9e:75:b7 > fe:20:ae:8c:04:bf
+  p4 br-dn                    5      5  61       64        f2:27:94:b4:9c:97 > 3a:59:7b:35:f9:d0
+  p5 server                   5      5  61       64        f2:27:94:b4:9c:97 > 3a:59:7b:35:f9:d0
+  up   p1 -> p2: median    12.2 us, 0 of 5 missing
+  up   p2 -> p3: median     4.1 us, 0 of 5 missing
+  up   p3 -> p4: median    15.0 us, 0 of 5 missing
+  up   p4 -> p5: median     4.1 us, 0 of 5 missing
+  down p5 -> p4: median     1.0 us, 0 of 5 missing
+  down p4 -> p3: median     4.1 us, 0 of 5 missing
+  down p3 -> p2: median     2.1 us, 0 of 5 missing
+  down p2 -> p1: median     1.9 us, 0 of 5 missing
+  protocols at p1: ICMP; IP fragments: 0
+
+== icmp-2000
+  point                      up   down  TTL up   TTL down  first uplink frame: source MAC > destination MAC
+  p1 UE                       6      6  64       61        42:67:63:d8:45:df > 0a:1b:9f:90:0b:e6
+  p2 after access             6      6  63       62        a2:52:37:26:e9:f8 > 1a:26:91:76:af:cc
+  p3 after core               6      6  62       63        7e:2b:3c:9e:75:b7 > fe:20:ae:8c:04:bf
+  p4 br-dn                    6      6  61       64        f2:27:94:b4:9c:97 > 3a:59:7b:35:f9:d0
+  p5 server                   6      6  61       64        f2:27:94:b4:9c:97 > 3a:59:7b:35:f9:d0
+  up   p1 -> p2: median     7.4 us, 0 of 6 missing
+  up   p2 -> p3: median     2.0 us, 0 of 6 missing
+  up   p3 -> p4: median    19.6 us, 0 of 6 missing
+  up   p4 -> p5: median     2.5 us, 0 of 6 missing
+  down p5 -> p4: median     0.0 us, 0 of 6 missing
+  down p4 -> p3: median     6.9 us, 0 of 6 missing
+  down p3 -> p2: median     2.9 us, 0 of 6 missing
+  down p2 -> p1: median     2.9 us, 0 of 6 missing
+  protocols at p1: ICMP; IP fragments: 12
+
+== http
+  point                      up   down  TTL up   TTL down  first uplink frame: source MAC > destination MAC
+  p1 UE                       7      5  64       61        42:67:63:d8:45:df > 0a:1b:9f:90:0b:e6
+  p2 after access             7      5  63       62        a2:52:37:26:e9:f8 > 1a:26:91:76:af:cc
+  p3 after core               7      5  62       63        7e:2b:3c:9e:75:b7 > fe:20:ae:8c:04:bf
+  p4 br-dn                    7      5  61       64        f2:27:94:b4:9c:97 > 3a:59:7b:35:f9:d0
+  p5 server                   7      5  61       64        f2:27:94:b4:9c:97 > 3a:59:7b:35:f9:d0
+  up   p1 -> p2: median     6.9 us, 0 of 7 missing
+  up   p2 -> p3: median     1.2 us, 0 of 7 missing
+  up   p3 -> p4: median     1.9 us, 0 of 7 missing
+  up   p4 -> p5: median     1.9 us, 0 of 7 missing
+  down p5 -> p4: median     1.9 us, 0 of 5 missing
+  down p4 -> p3: median     2.9 us, 0 of 5 missing
+  down p3 -> p2: median     1.9 us, 0 of 5 missing
+  down p2 -> p1: median     1.9 us, 0 of 5 missing
+  protocols at p1: TCP; IP fragments: 0
+
+== tcp
+  point                      up   down  TTL up   TTL down  first uplink frame: source MAC > destination MAC
+  p1 UE                    5297    324  64       61        42:67:63:d8:45:df > 0a:1b:9f:90:0b:e6
+  p2 after access          5297    324  63       62        a2:52:37:26:e9:f8 > 1a:26:91:76:af:cc
+  p3 after core            5297    324  62       63        7e:2b:3c:9e:75:b7 > fe:20:ae:8c:04:bf
+  p4 br-dn                 5297    324  61       64        f2:27:94:b4:9c:97 > de:89:18:72:c6:59
+  p5 server                5297    324  61       64        f2:27:94:b4:9c:97 > de:89:18:72:c6:59
+  up   p1 -> p2: median    62.0 us, 0 of 5297 missing
+  up   p2 -> p3: median    73.0 us, 0 of 5297 missing
+  up   p3 -> p4: median     1.0 us, 0 of 5297 missing
+  up   p4 -> p5: median    90.8 us, 0 of 5297 missing
+  down p5 -> p4: median     4.1 us, 0 of 324 missing
+  down p4 -> p3: median     2.1 us, 0 of 324 missing
+  down p3 -> p2: median     3.1 us, 0 of 324 missing
+  down p2 -> p1: median     3.1 us, 0 of 324 missing
+  protocols at p1: TCP; IP fragments: 0
+
+== udp
+  point                      up   down  TTL up   TTL down  first uplink frame: source MAC > destination MAC
+  p1 UE                    2606     14  64       61        42:67:63:d8:45:df > 0a:1b:9f:90:0b:e6
+  p2 after access          2606     14  63       62        a2:52:37:26:e9:f8 > 1a:26:91:76:af:cc
+  p3 after core            2606     14  62       63        7e:2b:3c:9e:75:b7 > fe:20:ae:8c:04:bf
+  p4 br-dn                 2606     14  61       64        f2:27:94:b4:9c:97 > de:89:18:72:c6:59
+  p5 server                2606     14  61       64        f2:27:94:b4:9c:97 > de:89:18:72:c6:59
+  up   p1 -> p2: median     6.0 us, 0 of 2606 missing
+  up   p2 -> p3: median     1.9 us, 0 of 2606 missing
+  up   p3 -> p4: median     5.0 us, 0 of 2606 missing
+  up   p4 -> p5: median     1.9 us, 0 of 2606 missing
+  down p5 -> p4: median     2.1 us, 0 of 14 missing
+  down p4 -> p3: median     3.0 us, 0 of 14 missing
+  down p3 -> p2: median     2.0 us, 0 of 14 missing
+  down p2 -> p1: median     1.9 us, 0 of 14 missing
+  protocols at p1: TCP, UDP; IP fragments: 0
+
+== fail-closed-port
+  point                      up   down  TTL up   TTL down  first uplink frame: source MAC > destination MAC
+  p1 UE                       1      1  64       61        42:67:63:d8:45:df > 0a:1b:9f:90:0b:e6
+  p2 after access             1      1  63       62        a2:52:37:26:e9:f8 > 1a:26:91:76:af:cc
+  p3 after core               1      1  62       63        7e:2b:3c:9e:75:b7 > fe:20:ae:8c:04:bf
+  p4 br-dn                    1      1  61       64        f2:27:94:b4:9c:97 > 3a:59:7b:35:f9:d0
+  p5 server                   1      1  61       64        f2:27:94:b4:9c:97 > 3a:59:7b:35:f9:d0
+  up   p1 -> p2: median    11.9 us, 0 of 1 missing
+  up   p2 -> p3: median     4.1 us, 0 of 1 missing
+  up   p3 -> p4: median    15.0 us, 0 of 1 missing
+  up   p4 -> p5: median     5.0 us, 0 of 1 missing
+  down p5 -> p4: median     1.0 us, 0 of 1 missing
+  down p4 -> p3: median     5.0 us, 0 of 1 missing
+  down p3 -> p2: median     1.9 us, 0 of 1 missing
+  down p2 -> p1: median     2.1 us, 0 of 1 missing
+  protocols at p1: TCP; IP fragments: 0
+
+== fail-no-reply
+  point                      up   down  TTL up   TTL down  first uplink frame: source MAC > destination MAC
+  p1 UE                       3      0  64       -         42:67:63:d8:45:df > 0a:1b:9f:90:0b:e6
+  p2 after access             3      0  63       -         a2:52:37:26:e9:f8 > 1a:26:91:76:af:cc
+  p3 after core               3      3  62       63        7e:2b:3c:9e:75:b7 > fe:20:ae:8c:04:bf
+  p4 br-dn                    3      3  61       64        f2:27:94:b4:9c:97 > 3a:59:7b:35:f9:d0
+  p5 server                   3      3  61       64        f2:27:94:b4:9c:97 > 3a:59:7b:35:f9:d0
+  up   p1 -> p2: median    13.1 us, 0 of 3 missing
+  up   p2 -> p3: median     4.1 us, 0 of 3 missing
+  up   p3 -> p4: median    11.9 us, 0 of 3 missing
+  up   p4 -> p5: median     3.1 us, 0 of 3 missing
+  down p5 -> p4: median     1.2 us, 0 of 3 missing
+  down p4 -> p3: median     3.8 us, 0 of 3 missing
+  down p3 -> p2: no packet arrived, 3 of 3 missing
+  down p2 -> p1: nothing to follow
+  protocols at p1: ICMP; IP fragments: 0

@@ -1,0 +1,33 @@
+Scenario A - Step 2 capture 2026-12-08T18:06:19Z
+== ue
+lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP> 
+ue-eth0@if41     UP             42:67:63:d8:45:df <BROADCAST,MULTICAST,UP,LOWER_UP> 
+lo               UNKNOWN        127.0.0.1/8 
+ue-eth0@if41     UP             10.0.1.10/24 
+10.0.1.1 dev ue-eth0 lladdr 0a:1b:9f:90:0b:e6 REACHABLE 
+== access
+lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP> 
+acc-ue@if42      UP             0a:1b:9f:90:0b:e6 <BROADCAST,MULTICAST,UP,LOWER_UP> 
+acc-core@if43    UP             a2:52:37:26:e9:f8 <BROADCAST,MULTICAST,UP,LOWER_UP> 
+lo               UNKNOWN        127.0.0.1/8 
+acc-ue@if42      UP             10.0.1.1/24 
+acc-core@if43    UP             10.0.2.1/24 
+10.0.1.10 dev acc-ue lladdr 42:67:63:d8:45:df REACHABLE 
+10.0.2.2 dev acc-core lladdr 1a:26:91:76:af:cc REACHABLE 
+== core
+lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP> 
+core-acc@if44    UP             1a:26:91:76:af:cc <BROADCAST,MULTICAST,UP,LOWER_UP> 
+core-host@if45   UP             7e:2b:3c:9e:75:b7 <BROADCAST,MULTICAST,UP,LOWER_UP> 
+lo               UNKNOWN        127.0.0.1/8 
+core-acc@if44    UP             10.0.2.2/24 
+core-host@if45   UP             10.0.3.1/24 
+10.0.2.1 dev core-acc lladdr a2:52:37:26:e9:f8 REACHABLE 
+10.0.3.2 dev core-host lladdr fe:20:ae:8c:04:bf REACHABLE 
+== host
+host-core@if46   UP             fe:20:ae:8c:04:bf <BROADCAST,MULTICAST,UP,LOWER_UP> 
+br-dn            UP             f2:27:94:b4:9c:97 <BROADCAST,MULTICAST,UP,LOWER_UP> 
+veth4c11dc2@if2  UP             da:df:0f:11:f9:c9 <BROADCAST,MULTICAST,UP,LOWER_UP> 
+vethbb4b40f@if2  UP             76:b7:51:f7:53:26 <BROADCAST,MULTICAST,UP,LOWER_UP> 
+10.0.3.1 lladdr 7e:2b:3c:9e:75:b7 REACHABLE 
+10.0.4.20 lladdr de:89:18:72:c6:59 REACHABLE 
+10.0.4.10 lladdr 3a:59:7b:35:f9:d0 REACHABLE 
