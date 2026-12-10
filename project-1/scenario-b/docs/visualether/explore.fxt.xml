@@ -1,0 +1,1419 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+Exploratory FXT file for 5G Core Network (5G-NR) Protocol Analysis
+
+This file captures all 5G protocol messages WITHOUT session management,
+useful for exploring packet captures and understanding the traffic flow.
+
+Protocols covered:
+  - HTTP/2 Service-Based Architecture (SBA) calls between NFs
+  - NGAP control plane messages over SCTP
+  - NAS-5GS Mobility Management (MM) and Session Management (SM)
+  - PFCP (Packet Forwarding Control Protocol) for N4 interface
+  - GTP-U (GPRS Tunneling Protocol User Plane) for N3/N9 interfaces
+
+Network Functions (NFs) and their services:
+  - AMF: namf-comm (communication)
+  - AUSF: nausf-auth (authentication)
+  - UDM: nudm-ueau (auth), nudm-sdm (subscriber data), nudm-uecm (context)
+  - UDR: nudr-dr (data repository)
+  - SMF: nsmf-pdusession (PDU sessions)
+  - PCF: npcf-am-policy-control, npcf-smpolicycontrol
+  - NRF: nnrf-disc (discovery), nnrf-nfm (management)
+
+Parameters extracted:
+  - HTTP/2: method, content-type, path parameters (SUCI, IMSI, etc.)
+  - NGAP: RAN-UE-NGAP-ID, AMF-UE-NGAP-ID, PLMN, PDU Session ID/Type
+  - NAS-5GS: MSIN, Registration Type, PDU Session ID/Type, AMBR
+  - PFCP: Message type, Session ID, Cause
+  - GTP-U: TEID, Message type
+
+Usage:
+  visualether generate (double dash)fxt samples/5g-core-free5gc/explore.fxt.xml \
+    (double dash)input samples/5g-core-free5gc/free5gc.pcap \
+    (double dash)output output/5g-core-free5gc-explore \
+    (double dash)format ndjson,markdown
+-->
+<FXT>
+  <!-- ============================================================
+       GOTCHA: Wireshark truncates long field shownames.
+
+       FXT matches against a field's SHOWNAME, and Wireshark caps a
+       showname at roughly 240 characters. When it truncates, it does
+       NOT simply cut the tail: it inserts a marker into the LABEL,
+       turning
+
+           :path: /nnssf-nsselection/v1/network-slice-information?...
+
+       into
+
+           :path [...]: /nnssf-nsselection/v1/network-slice-information?...
+
+       so an opcode anchored on "^:path:" stops matching and the frame
+       silently vanishes from the diagram, with no warning. 5G SBI and
+       gRPC are especially exposed because discovery, slice-selection
+       and long method URIs carry percent encoded JSON query strings
+       that routinely run past the cap.
+
+       Every ":path:" and "location:" anchor in this file therefore
+       tolerates the marker:
+
+           ^:path(?:\s*\[...\])?:
+
+       (the real pattern uses the single character horizontal ellipsis,
+       not three dots). Keep that prefix on any new path based template.
+
+       Note the limit is on the showname, so a template that anchors on
+       the END of a long path (for example ".../5g-aka-confirmation$")
+       can still miss, because the tail itself was cut off. Prefer the
+       per NF generic form "/<service>/v(\d+)/(.+?)(?:\?.*)?$".
+       ============================================================ -->
+
+
+  <!-- ============================================================
+       HTTP/2 RESPONSES (Status Codes)
+       Must come before requests to avoid matching path on responses
+       ============================================================ -->
+
+  <!-- HTTP/2 201 Created Response (includes location header) -->
+  <tcp-message style="teal dashed">
+    <opcode
+            match="^:status:\s*201.*$"
+            replace="🌐  HTTP/2 201 Created"
+        >http2.headers.status</opcode>
+    <param
+            match="^location(?:\s*\[…\])?:\s*(.+)$"
+            replace="Location:$1"
+        >http2.headers.location</param>
+    <param
+            match="^content-type:\s*([^;]+).*$"
+            replace="Type:$1"
+        >http2.headers.content_type</param>
+
+  </tcp-message>
+
+  <!-- HTTP/2 200 OK Response -->
+  <tcp-message style="teal dashed">
+    <opcode
+            match="^:status:\s*200.*$"
+            replace="🌐  HTTP/2 200 OK"
+        >http2.headers.status</opcode>
+    <param
+            match="^content-type:\s*([^;]+).*$"
+            replace="Type:$1"
+        >http2.headers.content_type</param>
+
+  </tcp-message>
+
+  <!-- HTTP/2 204 No Content Response -->
+  <tcp-message style="teal dashed">
+    <opcode
+            match="^:status:\s*204.*$"
+            replace="🌐  HTTP/2 204 No Content"
+        >http2.headers.status</opcode>
+
+  </tcp-message>
+
+  <!-- HTTP/2 Redirect Responses (3xx) -->
+  <tcp-message style="goldenrod">
+    <opcode
+            match="^:status:\s*(3\d{2}).*$"
+            replace="🌐  HTTP/2 $1 Redirect"
+        >http2.headers.status</opcode>
+    <param
+            match="^location(?:\s*\[…\])?:\s*(.+)$"
+            replace="Location:$1"
+        >http2.headers.location</param>
+
+  </tcp-message>
+
+  <!-- HTTP/2 Client Error Responses (4xx) -->
+  <tcp-message bookmark="true" style="crimson wave">
+    <opcode
+            match="^:status:\s*(4\d{2}).*$"
+            replace="🌐  HTTP/2 $1 Client Error"
+        >http2.headers.status</opcode>
+    <param
+            match="^content-type:\s*([^;]+).*$"
+            replace="Type:$1"
+        >http2.headers.content_type</param>
+
+  </tcp-message>
+
+  <!-- HTTP/2 Server Error Responses (5xx) -->
+  <tcp-message bookmark="true" style="crimson wave">
+    <opcode
+            match="^:status:\s*(5\d{2}).*$"
+            replace="🌐  HTTP/2 $1 Server Error"
+        >http2.headers.status</opcode>
+    <param
+            match="^content-type:\s*([^;]+).*$"
+            replace="Type:$1"
+        >http2.headers.content_type</param>
+  </tcp-message>
+
+  <!-- ============================================================
+       5G NF SERVICE CALLS - HTTP/2 REQUESTS
+       Ordered from most specific to generic fallback
+
+       Parameters extracted:
+       - HTTP method (GET, POST, PUT, DELETE, PATCH)
+       - Subscriber identity (IMSI/SUCI from path)
+       - Content-Type header
+       ============================================================ -->
+
+  <!-- AUSF Authentication - Start UE Auth (ue-authentications) -->
+  <tcp-message bookmark="true" style="sea-green">
+    <opcode
+            match="^:path(?:\s*\[…\])?:\s*/nausf-auth/v\d+/ue-authentications$"
+            replace="🔐 AUSFStart UE Auth"
+        >http2.headers.path</opcode>
+    <param
+            match="^:method:\s*(.*)$"
+            replace="$1"
+        >http2.headers.method</param>
+    <param
+            match="^content-type:\s*([^;]+).*$"
+            replace="Type:$1"
+        >http2.headers.content_type</param>
+    <remark match=".*Frame Number: (\d+)" replace="💡 [Frame $1] Nausf_UEAuthentication Start — AMF asks AUSF to authenticate the UE via SUCI; AUSF selects 5G-AKA or EAP-AKA' and fetches vectors from UDM">frame.number</remark>
+  </tcp-message>
+
+  <!-- AUSF Authentication - 5G-AKA Confirmation -->
+  <tcp-message bookmark="true" style="sea-green">
+    <opcode
+            match="^:path(?:\s*\[…\])?:\s*/nausf-auth/v\d+/ue-authentications/(suci-[^/]+)/5g-aka-confirmation$"
+            replace="🔐 AUSF5G-AKA Confirm"
+        >http2.headers.path</opcode>
+    <param
+            match="^:path(?:\s*\[…\])?:\s*/nausf-auth/v\d+/ue-authentications/(suci-0-(\d+)-(\d+)-[^/]+)/.*$"
+            replace="MCC:$2 MNC:$3"
+        >http2.headers.path</param>
+    <param
+            match="^:method:\s*(.*)$"
+            replace="$1"
+        >http2.headers.method</param>
+  </tcp-message>
+
+  <!-- AUSF Authentication Service (generic fallback) -->
+  <tcp-message style="sea-green">
+    <opcode
+            match="^:path(?:\s*\[…\])?:\s*/nausf-auth/v(\d+)/(.+?)(?:\?.*)?$"
+            replace="🔐 AUSFAuth v$1 $2"
+        >http2.headers.path</opcode>
+    <param
+            match="^:method:\s*(.*)$"
+            replace="$1"
+        >http2.headers.method</param>
+    <param
+            match="^content-type:\s*([^;]+).*$"
+            replace="Type:$1"
+        >http2.headers.content_type</param>
+  </tcp-message>
+
+  <!-- UDM UE Authentication - Generate Auth Data -->
+  <tcp-message bookmark="true" style="amethyst">
+    <opcode
+            match="^:path(?:\s*\[…\])?:\s*/nudm-ueau/v\d+/(suci-[^/]+)/security-information/generate-auth-data$"
+            replace="🔐 UDMGenerate Auth Data"
+        >http2.headers.path</opcode>
+    <param
+            match="^:path(?:\s*\[…\])?:\s*/nudm-ueau/v\d+/suci-0-(\d+)-(\d+)-.*$"
+            replace="MCC:$1 MNC:$2"
+        >http2.headers.path</param>
+    <param
+            match="^:method:\s*(.*)$"
+            replace="$1"
+        >http2.headers.method</param>
+    <remark match=".*Frame Number: (\d+)" replace="💡 [Frame $1] Nudm_UEAuthentication Generate — AUSF requests auth vectors from UDM for a SUCI; UDM deconceals SUCI to SUPI (via SIDF) and computes AKA vector with ARPF">frame.number</remark>
+  </tcp-message>
+
+  <!-- UDM UE Authentication - Auth Events -->
+  <tcp-message style="amethyst dotted">
+    <opcode
+            match="^:path(?:\s*\[…\])?:\s*/nudm-ueau/v\d+/(suci-[^/]+)/auth-events$"
+            replace="🔐 UDMAuth Events"
+        >http2.headers.path</opcode>
+    <param
+            match="^:path(?:\s*\[…\])?:\s*/nudm-ueau/v\d+/suci-0-(\d+)-(\d+)-.*$"
+            replace="MCC:$1 MNC:$2"
+        >http2.headers.path</param>
+    <param
+            match="^:method:\s*(.*)$"
+            replace="$1"
+        >http2.headers.method</param>
+  </tcp-message>
+
+  <!-- UDM UE Authentication (generic) -->
+  <tcp-message style="amethyst">
+    <opcode
+            match="^:path(?:\s*\[…\])?:\s*/nudm-ueau/v(\d+)/(.+?)(?:\?.*)?$"
+            replace="🔐 UDMAuth v$1 $2"
+        >http2.headers.path</opcode>
+    <param
+            match="^:method:\s*(.*)$"
+            replace="$1"
+        >http2.headers.method</param>
+    <param
+            match="^content-type:\s*([^;]+).*$"
+            replace="Type:$1"
+        >http2.headers.content_type</param>
+  </tcp-message>
+
+  <!-- UDM Subscriber Data Management - NSSAI Query -->
+  <tcp-message style="amethyst">
+    <opcode
+            match="^:path(?:\s*\[…\])?:\s*/nudm-sdm/v\d+/(imsi-\d+)/nssai\?.*$"
+            replace="🔐 UDMGet NSSAI"
+        >http2.headers.path</opcode>
+    <param
+            match="^:path(?:\s*\[…\])?:\s*/nudm-sdm/v\d+/imsi-(\d+)/.*$"
+            replace="🆔 IMSI:$1"
+        >http2.headers.path</param>
+    <param
+            match="^:method:\s*(.*)$"
+            replace="$1"
+        >http2.headers.method</param>
+    <remark match=".*Frame Number: (\d+)" replace="💡 [Frame $1] Nudm_SDM Get NSSAI — AMF fetches the UE's subscribed S-NSSAIs from UDM to drive slice selection and allowed NSSAI in Registration Accept">frame.number</remark>
+  </tcp-message>
+
+  <!-- UDM Subscriber Data Management (generic) -->
+  <tcp-message style="amethyst">
+    <opcode
+            match="^:path(?:\s*\[…\])?:\s*/nudm-sdm/v(\d+)/(.+?)(?:\?.*)?$"
+            replace="🔐 UDMSDM v$1 $2"
+        >http2.headers.path</opcode>
+    <param
+            match="^:method:\s*(.*)$"
+            replace="$1"
+        >http2.headers.method</param>
+    <param
+            match="^content-type:\s*([^;]+).*$"
+            replace="Type:$1"
+        >http2.headers.content_type</param>
+  </tcp-message>
+
+  <!-- UDM UE Context Management - AMF Registration -->
+  <tcp-message bookmark="true" style="amethyst">
+    <opcode
+            match="^:path(?:\s*\[…\])?:\s*/nudm-uecm/v\d+/(imsi-\d+)/registrations/amf-3gpp-access$"
+            replace="🔐 UDMAMF Registration"
+        >http2.headers.path</opcode>
+    <param
+            match="^:path(?:\s*\[…\])?:\s*/nudm-uecm/v\d+/imsi-(\d+)/.*$"
+            replace="🆔 IMSI:$1"
+        >http2.headers.path</param>
+    <param
+            match="^:method:\s*(.*)$"
+            replace="$1"
+        >http2.headers.method</param>
+    <remark match=".*Frame Number: (\d+)" replace="💡 [Frame $1] Nudm_UECM Registration — AMF registers itself as the serving AMF for the UE over 3GPP access so UDM can route subsequent NF traffic to this AMF">frame.number</remark>
+  </tcp-message>
+
+  <!-- UDM UE Context Management (generic) -->
+  <tcp-message style="amethyst">
+    <opcode
+            match="^:path(?:\s*\[…\])?:\s*/nudm-uecm/v(\d+)/(.+?)(?:\?.*)?$"
+            replace="🔐 UDMUECM v$1 $2"
+        >http2.headers.path</opcode>
+    <param
+            match="^:method:\s*(.*)$"
+            replace="$1"
+        >http2.headers.method</param>
+    <param
+            match="^content-type:\s*([^;]+).*$"
+            replace="Type:$1"
+        >http2.headers.content_type</param>
+  </tcp-message>
+
+  <!-- UDR - Authentication Subscription Data -->
+  <tcp-message style="teal">
+    <opcode
+            match="^:path(?:\s*\[…\])?:\s*/nudr-dr/v\d+/subscription-data/(imsi-\d+)/authentication-data/authentication-subscription$"
+            replace="🗄️ UDRGet Auth Subscription"
+        >http2.headers.path</opcode>
+    <param
+            match="^:path(?:\s*\[…\])?:\s*/nudr-dr/v\d+/subscription-data/imsi-(\d+)/.*$"
+            replace="🆔 IMSI:$1"
+        >http2.headers.path</param>
+    <param
+            match="^:method:\s*(.*)$"
+            replace="$1"
+        >http2.headers.method</param>
+  </tcp-message>
+
+  <!-- UDR - Authentication Status Update -->
+  <tcp-message style="teal">
+    <opcode
+            match="^:path(?:\s*\[…\])?:\s*/nudr-dr/v\d+/subscription-data/(suci-[^/]+)/authentication-data/authentication-status$"
+            replace="🗄️ UDRUpdate Auth Status"
+        >http2.headers.path</opcode>
+    <param
+            match="^:method:\s*(.*)$"
+            replace="$1"
+        >http2.headers.method</param>
+    <param
+            match="^content-type:\s*([^;]+).*$"
+            replace="Type:$1"
+        >http2.headers.content_type</param>
+  </tcp-message>
+
+  <!-- UDR - AM Data (Access and Mobility) -->
+  <tcp-message style="teal">
+    <opcode
+            match="^:path(?:\s*\[…\])?:\s*/nudr-dr/v\d+/subscription-data/(imsi-\d+)/\d+/provisioned-data/am-data.*$"
+            replace="🗄️ UDRGet AM Data"
+        >http2.headers.path</opcode>
+    <param
+            match="^:path(?:\s*\[…\])?:\s*/nudr-dr/v\d+/subscription-data/imsi-(\d+)/.*$"
+            replace="🆔 IMSI:$1"
+        >http2.headers.path</param>
+    <param
+            match="^:method:\s*(.*)$"
+            replace="$1"
+        >http2.headers.method</param>
+  </tcp-message>
+
+  <!-- UDR - SM Data (Session Management) -->
+  <tcp-message style="teal">
+    <opcode
+            match="^:path(?:\s*\[…\])?:\s*/nudr-dr/v\d+/subscription-data/(imsi-\d+)/\d+/provisioned-data/sm-data.*$"
+            replace="🗄️ UDRGet SM Data"
+        >http2.headers.path</opcode>
+    <param
+            match="^:path(?:\s*\[…\])?:\s*/nudr-dr/v\d+/subscription-data/imsi-(\d+)/.*$"
+            replace="🆔 IMSI:$1"
+        >http2.headers.path</param>
+    <param
+            match="^:method:\s*(.*)$"
+            replace="$1"
+        >http2.headers.method</param>
+  </tcp-message>
+
+  <!-- UDR - SDM Subscriptions -->
+  <tcp-message style="teal">
+    <opcode
+            match="^:path(?:\s*\[…\])?:\s*/nudr-dr/v\d+/subscription-data/(imsi-\d+)/context-data/sdm-subscriptions.*$"
+            replace="🗄️ UDRSDM Subscription"
+        >http2.headers.path</opcode>
+    <param
+            match="^:path(?:\s*\[…\])?:\s*/nudr-dr/v\d+/subscription-data/imsi-(\d+)/.*$"
+            replace="🆔 IMSI:$1"
+        >http2.headers.path</param>
+    <param
+            match="^:method:\s*(.*)$"
+            replace="$1"
+        >http2.headers.method</param>
+  </tcp-message>
+
+  <!-- UDR Data Repository (generic) -->
+  <tcp-message style="teal">
+    <opcode
+            match="^:path(?:\s*\[…\])?:\s*/nudr-dr/v(\d+)/(.+?)(?:\?.*)?$"
+            replace="🗄️ UDRv$1 $2"
+        >http2.headers.path</opcode>
+    <param
+            match="^:method:\s*(.*)$"
+            replace="$1"
+        >http2.headers.method</param>
+    <param
+            match="^content-type:\s*([^;]+).*$"
+            replace="Type:$1"
+        >http2.headers.content_type</param>
+  </tcp-message>
+
+  <!-- SMF - PDU Session Create -->
+  <tcp-message bookmark="true" style="tangerine">
+    <opcode
+            match="^:path(?:\s*\[…\])?:\s*/nsmf-pdusession/v\d+/sm-contexts$"
+            replace="🌐 SMFCreate SM Context"
+        >http2.headers.path</opcode>
+    <param
+            match="^:method:\s*(.*)$"
+            replace="$1"
+        >http2.headers.method</param>
+    <param
+            match="^content-type:\s*([^;]+).*$"
+            replace="Type:$1"
+        >http2.headers.content_type</param>
+    <remark match=".*Frame Number: (\d+)" replace="💡 [Frame $1] Nsmf_PDUSession CreateSMContext — AMF forwards the UE's PDU Session Establishment Request to SMF; SMF selects UPF, allocates UE IP and sets up N4 tunnels">frame.number</remark>
+  </tcp-message>
+
+  <!-- SMF - PDU Session Update -->
+  <tcp-message bookmark="true" style="tangerine">
+    <opcode
+            match="^:path(?:\s*\[…\])?:\s*/nsmf-pdusession/v\d+/sm-contexts/[^/]+/modify$"
+            replace="🌐 SMFModify SM Context"
+        >http2.headers.path</opcode>
+    <param
+            match="^:method:\s*(.*)$"
+            replace="$1"
+        >http2.headers.method</param>
+    <param
+            match="^content-type:\s*([^;]+).*$"
+            replace="Type:$1"
+        >http2.headers.content_type</param>
+  </tcp-message>
+
+  <!-- SMF - PDU Session Release -->
+  <tcp-message bookmark="true" style="tangerine">
+    <opcode
+            match="^:path(?:\s*\[…\])?:\s*/nsmf-pdusession/v\d+/sm-contexts/[^/]+/release$"
+            replace="🌐 SMFRelease SM Context"
+        >http2.headers.path</opcode>
+    <param
+            match="^:method:\s*(.*)$"
+            replace="$1"
+        >http2.headers.method</param>
+  </tcp-message>
+
+  <!-- SMF PDU Session (generic) -->
+  <tcp-message style="tangerine">
+    <opcode
+            match="^:path(?:\s*\[…\])?:\s*/nsmf-pdusession/v(\d+)/(.+?)(?:\?.*)?$"
+            replace="🌐 SMFPDU v$1 $2"
+        >http2.headers.path</opcode>
+    <param
+            match="^:method:\s*(.*)$"
+            replace="$1"
+        >http2.headers.method</param>
+    <param
+            match="^content-type:\s*([^;]+).*$"
+            replace="Type:$1"
+        >http2.headers.content_type</param>
+  </tcp-message>
+
+  <!-- AMF Communication - Subscriptions -->
+  <tcp-message bookmark="true" style="crimson">
+    <opcode
+            match="^:path(?:\s*\[…\])?:\s*/namf-comm/v\d+/subscriptions$"
+            replace="📍 AMFEvent Subscription"
+        >http2.headers.path</opcode>
+    <param
+            match="^:method:\s*(.*)$"
+            replace="$1"
+        >http2.headers.method</param>
+    <param
+            match="^content-type:\s*([^;]+).*$"
+            replace="Type:$1"
+        >http2.headers.content_type</param>
+    <remark match=".*Frame Number: (\d+)" replace="💡 [Frame $1] Namf_Communication Subscribe — other NFs (SMF, PCF) subscribe to AMF UE state change events such as reachability, location reporting or loss of connectivity">frame.number</remark>
+  </tcp-message>
+
+  <!-- AMF Communication Service (generic) -->
+  <tcp-message style="crimson">
+    <opcode
+            match="^:path(?:\s*\[…\])?:\s*/namf-comm/v(\d+)/(.+?)(?:\?.*)?$"
+            replace="📍 AMFComm v$1 $2"
+        >http2.headers.path</opcode>
+    <param
+            match="^:method:\s*(.*)$"
+            replace="$1"
+        >http2.headers.method</param>
+    <param
+            match="^content-type:\s*([^;]+).*$"
+            replace="Type:$1"
+        >http2.headers.content_type</param>
+  </tcp-message>
+
+  <!-- PCF AM Policy - Create -->
+  <tcp-message bookmark="true" style="goldenrod">
+    <opcode
+            match="^:path(?:\s*\[…\])?:\s*/npcf-am-policy-control/v\d+/policies$"
+            replace="💰 PCFCreate AM Policy"
+        >http2.headers.path</opcode>
+    <param
+            match="^:method:\s*(.*)$"
+            replace="$1"
+        >http2.headers.method</param>
+    <param
+            match="^content-type:\s*([^;]+).*$"
+            replace="Type:$1"
+        >http2.headers.content_type</param>
+  </tcp-message>
+
+  <!-- PCF AM Policy - Delete -->
+  <tcp-message bookmark="true" style="goldenrod">
+    <opcode
+            match="^:path(?:\s*\[…\])?:\s*/npcf-am-policy-control/v\d+/policies/[^/]+/delete$"
+            replace="🛑 PCFDelete AM Policy"
+        >http2.headers.path</opcode>
+    <param
+            match="^:method:\s*(.*)$"
+            replace="$1"
+        >http2.headers.method</param>
+  </tcp-message>
+
+  <!-- PCF AM Policy Control (generic) -->
+  <tcp-message style="goldenrod">
+    <opcode
+            match="^:path(?:\s*\[…\])?:\s*/npcf-am-policy-control/v(\d+)/(.+?)(?:\?.*)?$"
+            replace="💰 PCFAM v$1 $2"
+        >http2.headers.path</opcode>
+    <param
+            match="^:method:\s*(.*)$"
+            replace="$1"
+        >http2.headers.method</param>
+    <param
+            match="^content-type:\s*([^;]+).*$"
+            replace="Type:$1"
+        >http2.headers.content_type</param>
+  </tcp-message>
+
+  <!-- PCF SM Policy - Create -->
+  <tcp-message bookmark="true" style="goldenrod">
+    <opcode
+            match="^:path(?:\s*\[…\])?:\s*/npcf-smpolicycontrol/v\d+/sm-policies$"
+            replace="💰 PCFCreate SM Policy"
+        >http2.headers.path</opcode>
+    <param
+            match="^:method:\s*(.*)$"
+            replace="$1"
+        >http2.headers.method</param>
+    <param
+            match="^content-type:\s*([^;]+).*$"
+            replace="Type:$1"
+        >http2.headers.content_type</param>
+    <remark match=".*Frame Number: (\d+)" replace="💡 [Frame $1] Npcf_SMPolicyControl Create — SMF requests a session management policy from PCF, receiving PCC rules, session AMBR and authorized QoS for the PDU session">frame.number</remark>
+  </tcp-message>
+
+  <!-- PCF SM Policy - Delete -->
+  <tcp-message bookmark="true" style="goldenrod">
+    <opcode
+            match="^:path(?:\s*\[…\])?:\s*/npcf-smpolicycontrol/v\d+/sm-policies/[^/]+/delete$"
+            replace="🛑 PCFDelete SM Policy"
+        >http2.headers.path</opcode>
+    <param
+            match="^:method:\s*(.*)$"
+            replace="$1"
+        >http2.headers.method</param>
+  </tcp-message>
+
+  <!-- PCF SM Policy Control (generic) -->
+  <tcp-message style="goldenrod">
+    <opcode
+            match="^:path(?:\s*\[…\])?:\s*/npcf-smpolicycontrol/v(\d+)/(.+?)(?:\?.*)?$"
+            replace="💰 PCFSM v$1 $2"
+        >http2.headers.path</opcode>
+    <param
+            match="^:method:\s*(.*)$"
+            replace="$1"
+        >http2.headers.method</param>
+    <param
+            match="^content-type:\s*([^;]+).*$"
+            replace="Type:$1"
+        >http2.headers.content_type</param>
+  </tcp-message>
+
+  <!-- PCF Callback -->
+  <tcp-message style="goldenrod">
+    <opcode
+            match="^:path(?:\s*\[…\])?:\s*/npcf-callback/v(\d+)/(.+?)(?:\?.*)?$"
+            replace="💰 PCFCallback v$1 $2"
+        >http2.headers.path</opcode>
+    <param
+            match="^:method:\s*(.*)$"
+            replace="$1"
+        >http2.headers.method</param>
+    <param
+            match="^content-type:\s*([^;]+).*$"
+            replace="Type:$1"
+        >http2.headers.content_type</param>
+  </tcp-message>
+
+  <!-- NRF Discovery -->
+  <tcp-message bookmark="true" style="cyan">
+    <opcode
+            match="^:path(?:\s*\[…\])?:\s*/nnrf-disc/v(\d+)/(.+?)(?:\?.*)?$"
+            replace="📋 NRFDisc v$1 $2"
+        >http2.headers.path</opcode>
+    <param
+            match="^:method:\s*(.*)$"
+            replace="$1"
+        >http2.headers.method</param>
+    <param
+            match="^:authority:\s*(.+)$"
+            replace="🏠 Authority: $1"
+        >http2.headers.authority</param>
+    <param
+            match="^content-type:\s*([^;]+).*$"
+            replace="Type:$1"
+        >http2.headers.content_type</param>
+    <remark match=".*Frame Number: (\d+)" replace="💡 [Frame $1] Nnrf_NFDiscovery — a consumer NF queries NRF for producer NF instances matching service, NF type, S-NSSAI or DNN; NRF returns candidate endpoints">frame.number</remark>
+  </tcp-message>
+
+  <!-- NRF Management -->
+  <tcp-message bookmark="true" style="cyan">
+    <opcode
+            match="^:path(?:\s*\[…\])?:\s*/nnrf-nfm/v(\d+)/(.+?)(?:\?.*)?$"
+            replace="📋 NRFNFM v$1 $2"
+        >http2.headers.path</opcode>
+    <param
+            match="^:method:\s*(.*)$"
+            replace="$1"
+        >http2.headers.method</param>
+    <param
+            match="^:authority:\s*(.+)$"
+            replace="🏠 Authority: $1"
+        >http2.headers.authority</param>
+    <param
+            match="^content-type:\s*([^;]+).*$"
+            replace="Type:$1"
+        >http2.headers.content_type</param>
+    <remark match=".*Frame Number: (\d+)" replace="💡 [Frame $1] Nnrf_NFManagement — NF registers, updates heartbeat or deregisters its NFProfile with NRF, publishing supported services, S-NSSAI and DNN list">frame.number</remark>
+  </tcp-message>
+
+  <!-- BSF (Binding Support Function) - PCF binding lookup
+       Open5GS uses /nbsf-management/v1/pcfBindings for PCF binding create/delete. -->
+  <tcp-message bookmark="true" style="violet">
+    <opcode
+            match="^:path(?:\s*\[…\])?:\s*/nbsf-management/v(\d+)/(.+?)(?:\?.*)?$"
+            replace="💼 BSFMgmt v$1 $2"
+        >http2.headers.path</opcode>
+    <param
+            match="^:method:\s*(.*)$"
+            replace="$1"
+        >http2.headers.method</param>
+    <param
+            match="^:authority:\s*(.+)$"
+            replace="🏠 Authority: $1"
+        >http2.headers.authority</param>
+    <param
+            match="^content-type:\s*([^;]+).*$"
+            replace="Type:$1"
+        >http2.headers.content_type</param>
+    <remark match=".*Frame Number: (\d+)" replace="💡 [Frame $1] Nbsf_Management — PCF registers/queries UE↔PCF bindings with the BSF so other NFs can locate the PCF serving a given UE/PDU session">frame.number</remark>
+  </tcp-message>
+
+  <!-- NSSF (Network Slice Selection Function) - slice selection -->
+  <tcp-message bookmark="true" style="violet">
+    <opcode
+            match="^:path(?:\s*\[…\])?:\s*/nnssf-(nsselection|nssaiavailability)/v(\d+)/(.+?)(?:\?.*)?$"
+            replace="🧩 NSSF$1 v$2 $3"
+        >http2.headers.path</opcode>
+    <param
+            match="^:method:\s*(.*)$"
+            replace="$1"
+        >http2.headers.method</param>
+    <param
+            match="^:authority:\s*(.+)$"
+            replace="🏠 Authority: $1"
+        >http2.headers.authority</param>
+    <param
+            match="^content-type:\s*([^;]+).*$"
+            replace="Type:$1"
+        >http2.headers.content_type</param>
+    <remark match=".*Frame Number: (\d+)" replace="💡 [Frame $1] Nnssf — AMF/NSSF exchange slice selection info (allowed/configured S-NSSAIs, target AMF set) during registration or PDU session establishment">frame.number</remark>
+  </tcp-message>
+
+  <!-- Generic 5G SBA service call (fallback for any /n*/ path).
+       :authority is surfaced so unknown-NF traffic is still attributable
+       to a producer host without a separate extract_fields call. -->
+  <tcp-message style="sea-green">
+    <opcode
+            match="^:path(?:\s*\[…\])?:\s*/(n[^/]+)/v(\d+)/(.+?)(?:\?.*)?$"
+            replace="$1 v$2 $3"
+        >http2.headers.path</opcode>
+    <param
+            match="^:method:\s*(.*)$"
+            replace="$1"
+        >http2.headers.method</param>
+    <param
+            match="^:authority:\s*(.+)$"
+            replace="🏠 Authority: $1"
+        >http2.headers.authority</param>
+    <param
+            match="^content-type:\s*([^;]+).*$"
+            replace="Type:$1"
+        >http2.headers.content_type</param>
+  </tcp-message>
+
+  <!-- ============================================================
+       NAS-5GS MESSAGES (More specific - match BEFORE NGAP)
+
+       NAS-5GS messages are encapsulated in NGAP. Match NAS templates
+       first to get specific message names like "Registration request".
+       NGAP fallback templates are below for non-NAS messages.
+
+       Field prefix note: nas-5gs. uses hyphen (not underscore)
+       ============================================================ -->
+
+  <!-- NAS-5GS MM: Registration Request (in InitialUEMessage) -->
+  <sctp-message bookmark="true" style="crimson">
+    <opcode
+            match=".*Registration request.*"
+            replace="🤝 NAS Registration request"
+        >nas-5gs.mm.message_type</opcode>
+    <param match="^procedureCode:\s*id-(.+?)\s*\(\d+\)$" replace="📡 N2: $1">ngap.procedureCode</param>
+    <param
+            match="^RAN-UE-NGAP-ID:\s*(\d+)$"
+            replace="🆔 RAN-UE-ID: $1"
+        >ngap.RAN_UE_NGAP_ID</param>
+    <param
+            match="^MSIN:\s*(.+)$"
+            replace="🆔 MSIN: $1"
+        >nas-5gs.mm.suci.msin</param>
+    <param
+            match="^.*5GS registration type:\s*(.+?)\s*\(\d+\).*$"
+            replace="📋 RegType: $1"
+        >nas-5gs.mm.5gs_reg_type</param>
+    <remark match=".*Frame Number: (\d+)" replace="💡 [Frame $1] NAS-5GS Registration Request — UE initiates 5G registration over N1; AMF runs authentication (Nausf) and fetches subscription data (Nudm) before admitting the UE">frame.number</remark>
+  </sctp-message>
+
+  <!-- NAS-5GS MM: Authentication Request -->
+  <sctp-message bookmark="true" style="teal">
+    <opcode
+            match=".*Authentication request.*"
+            replace="🔐 NAS Authentication request"
+        >nas-5gs.mm.message_type</opcode>
+    <param match="^procedureCode:\s*id-(.+?)\s*\(\d+\)$" replace="📡 N2: $1">ngap.procedureCode</param>
+    <param
+            match="^RAN-UE-NGAP-ID:\s*(\d+)$"
+            replace="🆔 RAN-UE-ID: $1"
+        >ngap.RAN_UE_NGAP_ID</param>
+    <param
+            match="^AMF-UE-NGAP-ID:\s*(\d+)$"
+            replace="🆔 AMF-UE-ID: $1"
+        >ngap.AMF_UE_NGAP_ID</param>
+    <remark match=".*Frame Number: (\d+)" replace="💡 [Frame $1] 5G-AKA/EAP-AKA' Challenge — AMF (via AUSF) delivers authentication vector to the UE; UE returns RES* to prove knowledge of the long-term key K">frame.number</remark>
+  </sctp-message>
+
+  <!-- NAS-5GS MM: Authentication Response -->
+  <sctp-message bookmark="true" style="teal">
+    <opcode
+            match=".*Authentication response.*"
+            replace="🔑 NAS Authentication response"
+        >nas-5gs.mm.message_type</opcode>
+    <param match="^procedureCode:\s*id-(.+?)\s*\(\d+\)$" replace="📡 N2: $1">ngap.procedureCode</param>
+    <param
+            match="^RAN-UE-NGAP-ID:\s*(\d+)$"
+            replace="🆔 RAN-UE-ID: $1"
+        >ngap.RAN_UE_NGAP_ID</param>
+    <param
+            match="^AMF-UE-NGAP-ID:\s*(\d+)$"
+            replace="🆔 AMF-UE-ID: $1"
+        >ngap.AMF_UE_NGAP_ID</param>
+    <remark match=".*Frame Number: (\d+)" replace="💡 [Frame $1] 5G-AKA Authentication Response — UE returns RES* computed from the authentication vector; AUSF verifies against XRES* to authenticate the subscriber">frame.number</remark>
+  </sctp-message>
+
+  <!-- NAS-5GS MM: Security Mode Command -->
+  <sctp-message bookmark="true" style="amethyst">
+    <opcode
+            match=".*Security mode command.*"
+            replace="🔐 NAS Security mode command"
+        >nas-5gs.mm.message_type</opcode>
+    <param match="^procedureCode:\s*id-(.+?)\s*\(\d+\)$" replace="📡 N2: $1">ngap.procedureCode</param>
+    <param
+            match="^RAN-UE-NGAP-ID:\s*(\d+)$"
+            replace="🆔 RAN-UE-ID: $1"
+        >ngap.RAN_UE_NGAP_ID</param>
+    <param
+            match="^AMF-UE-NGAP-ID:\s*(\d+)$"
+            replace="🆔 AMF-UE-ID: $1"
+        >ngap.AMF_UE_NGAP_ID</param>
+    <param
+            match="^.*Type of ciphering algorithm:\s*(.+?)\s*\(\d+\).*$"
+            replace="🔐 Cipher: $1"
+        >nas-5gs.mm.nas_sec_algo_enc</param>
+    <param
+            match="^.*Type of integrity protection algorithm:\s*(.+?)\s*\(\d+\).*$"
+            replace="🔐 Integrity: $1"
+        >nas-5gs.mm.nas_sec_algo_ip</param>
+    <remark match=".*Frame Number: (\d+)" replace="💡 [Frame $1] NAS Security Mode Command — AMF selects 5G-NEA/5G-NIA ciphering and integrity algorithms and activates NAS security using keys derived from KAMF">frame.number</remark>
+  </sctp-message>
+
+  <!-- NAS-5GS MM: Security Mode Complete -->
+  <sctp-message priority="10" bookmark="true" style="amethyst">
+    <opcode
+            match=".*Security mode complete.*"
+            replace="✅ NAS Security mode complete"
+        >nas-5gs.mm.message_type</opcode>
+    <param match="^procedureCode:\s*id-(.+?)\s*\(\d+\)$" replace="📡 N2: $1">ngap.procedureCode</param>
+    <param
+            match="^RAN-UE-NGAP-ID:\s*(\d+)$"
+            replace="🆔 RAN-UE-ID: $1"
+        >ngap.RAN_UE_NGAP_ID</param>
+    <param
+            match="^AMF-UE-NGAP-ID:\s*(\d+)$"
+            replace="🆔 AMF-UE-ID: $1"
+        >ngap.AMF_UE_NGAP_ID</param>
+    <remark match=".*Frame Number: (\d+)" replace="💡 [Frame $1] NAS Security Mode Complete — UE confirms the selected 5G-NEA/5G-NIA algorithms are active; subsequent NAS messages are ciphered and integrity-protected">frame.number</remark>
+  </sctp-message>
+
+  <!-- NAS-5GS MM: Registration Accept -->
+  <sctp-message bookmark="true" style="teal">
+    <opcode
+            match=".*Registration accept.*"
+            replace="✅ NAS Registration accept"
+        >nas-5gs.mm.message_type</opcode>
+    <param match="^procedureCode:\s*id-(.+?)\s*\(\d+\)$" replace="📡 N2: $1">ngap.procedureCode</param>
+    <param
+            match="^RAN-UE-NGAP-ID:\s*(\d+)$"
+            replace="🆔 RAN-UE-ID: $1"
+        >ngap.RAN_UE_NGAP_ID</param>
+    <param
+            match="^AMF-UE-NGAP-ID:\s*(\d+)$"
+            replace="🆔 AMF-UE-ID: $1"
+        >ngap.AMF_UE_NGAP_ID</param>
+    <remark match=".*Frame Number: (\d+)" replace="💡 [Frame $1] 5GMM Registration Accept — AMF confirms registration and assigns 5G-GUTI, allowed NSSAI and configured NSSAI to the UE">frame.number</remark>
+  </sctp-message>
+
+  <!-- NAS-5GS MM: Registration Complete -->
+  <sctp-message bookmark="true" style="teal">
+    <opcode
+            match=".*Registration complete.*"
+            replace="✅ NAS Registration complete"
+        >nas-5gs.mm.message_type</opcode>
+    <param match="^procedureCode:\s*id-(.+?)\s*\(\d+\)$" replace="📡 N2: $1">ngap.procedureCode</param>
+    <param
+            match="^RAN-UE-NGAP-ID:\s*(\d+)$"
+            replace="🆔 RAN-UE-ID: $1"
+        >ngap.RAN_UE_NGAP_ID</param>
+    <param
+            match="^AMF-UE-NGAP-ID:\s*(\d+)$"
+            replace="🆔 AMF-UE-ID: $1"
+        >ngap.AMF_UE_NGAP_ID</param>
+    <remark match=".*Frame Number: (\d+)" replace="💡 [Frame $1] 5GMM Registration Complete — UE acknowledges the new 5G-GUTI assignment; the registration procedure is now finished and the UE is in 5GMM-REGISTERED state">frame.number</remark>
+  </sctp-message>
+
+  <!-- NAS-5GS SM: PDU Session Establishment Request -->
+  <sctp-message bookmark="true" style="tangerine">
+    <opcode
+            match=".*PDU session establishment request.*"
+            replace="🎬 NAS PDU session establishment request"
+        >nas-5gs.sm.message_type</opcode>
+    <param match="^procedureCode:\s*id-(.+?)\s*\(\d+\)$" replace="📡 N2: $1">ngap.procedureCode</param>
+    <param
+            match="^RAN-UE-NGAP-ID:\s*(\d+)$"
+            replace="🆔 RAN-UE-ID: $1"
+        >ngap.RAN_UE_NGAP_ID</param>
+    <param
+            match="^AMF-UE-NGAP-ID:\s*(\d+)$"
+            replace="🆔 AMF-UE-ID: $1"
+        >ngap.AMF_UE_NGAP_ID</param>
+    <param
+            match="^pDUSessionID:\s*(\d+).*$"
+            replace="🎬 PDU-Session-ID: $1"
+        >ngap.pDUSessionID</param>
+    <remark match=".*Frame Number: (\d+)" replace="💡 [Frame $1] 5GSM PDU Session Establishment Request — UE asks SMF (via AMF) for a PDU session to a DNN; SMF selects UPF and allocates UE IP and N4 tunnels">frame.number</remark>
+  </sctp-message>
+
+  <!-- NAS-5GS SM: PDU Session Establishment Accept -->
+  <sctp-message bookmark="true" style="tangerine">
+    <opcode
+            match=".*PDU session establishment accept.*"
+            replace="✅ NAS PDU session establishment accept"
+        >nas-5gs.sm.message_type</opcode>
+    <param match="^procedureCode:\s*id-(.+?)\s*\(\d+\)$" replace="📡 N2: $1">ngap.procedureCode</param>
+    <param
+            match="^RAN-UE-NGAP-ID:\s*(\d+)$"
+            replace="🆔 RAN-UE-ID: $1"
+        >ngap.RAN_UE_NGAP_ID</param>
+    <param
+            match="^AMF-UE-NGAP-ID:\s*(\d+)$"
+            replace="🆔 AMF-UE-ID: $1"
+        >ngap.AMF_UE_NGAP_ID</param>
+    <param
+            match="^pDUSessionID:\s*(\d+).*$"
+            replace="🎬 PDU-Session-ID: $1"
+        >ngap.pDUSessionID</param>
+    <param
+            match="^PDU address information:\s*(.+)$"
+            replace="UE-IP: $1"
+        >nas-5gs.sm.pdu_addr_inf_ipv4</param>
+    <remark match=".*Frame Number: (\d+)" replace="💡 [Frame $1] 5GSM PDU Session Establishment Accept — SMF confirms session, returning UE IP address, session AMBR, QoS rules and authorized QoS flows for the requested DNN/S-NSSAI">frame.number</remark>
+  </sctp-message>
+
+  <!-- NAS-5GS SM: PDU Session Modification/Release (fallback) -->
+  <sctp-message style="tangerine">
+    <opcode
+            match=".*PDU session (.+?)\s*\(0x[0-9a-fA-F]+\).*"
+            replace="📱  NAS-5GS PDU session $1"
+        >nas-5gs.sm.message_type</opcode>
+    <param match="^procedureCode:\s*id-(.+?)\s*\(\d+\)$" replace="📡 N2: $1">ngap.procedureCode</param>
+    <param
+            match="^pDUSessionID:\s*(\d+).*$"
+            replace="🎬 PDU-Session-ID: $1"
+        >ngap.pDUSessionID</param>
+  </sctp-message>
+
+  <!-- NAS-5GS MM: Generic Message (fallback for other MM messages) -->
+  <sctp-message style="sea-green">
+    <opcode
+            match=".*Message type:\s*(.+?)\s*\(0x[0-9a-fA-F]+\).*"
+            replace="📱  NAS-5GS $1"
+        >nas-5gs.mm.message_type</opcode>
+    <param match="^procedureCode:\s*id-(.+?)\s*\(\d+\)$" replace="📡 N2: $1">ngap.procedureCode</param>
+    <param
+            match="^RAN-UE-NGAP-ID:\s*(\d+)$"
+            replace="🆔 RAN-UE-ID: $1"
+        >ngap.RAN_UE_NGAP_ID</param>
+    <param
+            match="^AMF-UE-NGAP-ID:\s*(\d+)$"
+            replace="🆔 AMF-UE-ID: $1"
+        >ngap.AMF_UE_NGAP_ID</param>
+  </sctp-message>
+
+  <!-- ============================================================
+       NGAP MESSAGES (SCTP Transport - Radio Interface)
+
+       Use element fields for Request/Response distinction.
+       ngap.procedureCode only gives procedure name (e.g. "NGSetup"),
+       not Request/Response. Element fields give specific message types.
+       ============================================================ -->
+
+  <!-- NGAP: NG Setup Request -->
+  <sctp-message bookmark="true" style="sea-green">
+    <opcode
+            match=".*"
+            replace="🤝 NGSetupRequest"
+        >ngap.NGSetupRequest_element</opcode>
+    <param
+            match="^pLMNIdentity:\s*(.+)$"
+            replace="🌍 PLMN: $1"
+        >ngap.pLMNIdentity</param>
+    <param
+            match="^RANNodeName:\s*(.+)$"
+            replace="📡 gNB-Name: $1"
+        >ngap.RANNodeName</param>
+    <remark match=".*Frame Number: (\d+)" replace="💡 [Frame $1] NGAP NG Setup — gNB and AMF exchange supported PLMN/TAI/slices over the N2 interface after SCTP association comes up">frame.number</remark>
+  </sctp-message>
+
+  <!-- NGAP: NG Setup Response -->
+  <sctp-message bookmark="true" style="teal">
+    <opcode
+            match=".*"
+            replace="✅ NGSetupResponse"
+        >ngap.NGSetupResponse_element</opcode>
+    <param
+            match="^AMFName:\s*(.+)$"
+            replace="📍 AMF-Name: $1"
+        >ngap.AMFName</param>
+    <param
+            match="^RelativeAMFCapacity:\s*(\d+)$"
+            replace="AMF-Capacity: $1"
+        >ngap.RelativeAMFCapacity</param>
+    <remark match=".*Frame Number: (\d+)" replace="💡 [Frame $1] NGAP NG Setup — gNB and AMF exchange supported PLMN/TAI/slices over the N2 interface after SCTP association comes up">frame.number</remark>
+  </sctp-message>
+
+  <!-- NGAP: NG Setup Failure -->
+  <sctp-message bookmark="true" style="crimson wave">
+    <opcode
+            match=".*"
+            replace="❌ NGSetupFailure"
+        >ngap.NGSetupFailure_element</opcode>
+    <param match="(?:[^:]*:\s*)?(.*)" replace="⚠️ Cause: $1">ngap.Cause</param>
+    <remark match=".*Frame Number: (\d+)" replace="💡 [Frame $1] NGAP NG Setup — gNB and AMF exchange supported PLMN/TAI/slices over the N2 interface after SCTP association comes up">frame.number</remark>
+  </sctp-message>
+
+  <!-- NGAP: Initial UE Message (fallback without NAS) -->
+  <sctp-message bookmark="true" style="crimson">
+    <opcode
+            match=".*"
+            replace="📡 InitialUEMessage"
+        >ngap.InitialUEMessage_element</opcode>
+    <param
+            match="^RAN-UE-NGAP-ID:\s*(\d+)$"
+            replace="🆔 RAN-UE-ID: $1"
+        >ngap.RAN_UE_NGAP_ID</param>
+    <param
+            match="^.*RRCEstablishmentCause:\s*(.+?)\s*\(\d+\).*$"
+            replace="📡 RRCEstablishmentCause: $1"
+        >ngap.RRCEstablishmentCause</param>
+    <remark match=".*Frame Number: (\d+)" replace="💡 [Frame $1] NGAP InitialUEMessage — gNB forwards the UE's first NAS message (Registration Request, Service Request) to AMF and opens the UE-associated N2 signalling connection">frame.number</remark>
+  </sctp-message>
+
+  <!-- NGAP: Initial Context Setup Request -->
+  <sctp-message bookmark="true" style="amethyst">
+    <opcode
+            match=".*"
+            replace="🎬 InitialContextSetupRequest"
+        >ngap.InitialContextSetupRequest_element</opcode>
+    <param
+            match="^RAN-UE-NGAP-ID:\s*(\d+)$"
+            replace="🆔 RAN-UE-ID: $1"
+        >ngap.RAN_UE_NGAP_ID</param>
+    <param
+            match="^AMF-UE-NGAP-ID:\s*(\d+)$"
+            replace="🆔 AMF-UE-ID: $1"
+        >ngap.AMF_UE_NGAP_ID</param>
+    <remark match=".*Frame Number: (\d+)" replace="💡 [Frame $1] NGAP Initial Context Setup — AMF instructs gNB to establish PDU Session resources (DRBs, GTP-U F-TEIDs) with NAS/AS security context after UE authentication completes">frame.number</remark>
+  </sctp-message>
+
+  <!-- NGAP: Initial Context Setup Response -->
+  <sctp-message bookmark="true" style="teal">
+    <opcode
+            match=".*"
+            replace="✅ InitialContextSetupResponse"
+        >ngap.InitialContextSetupResponse_element</opcode>
+    <param
+            match="^RAN-UE-NGAP-ID:\s*(\d+)$"
+            replace="🆔 RAN-UE-ID: $1"
+        >ngap.RAN_UE_NGAP_ID</param>
+    <param
+            match="^AMF-UE-NGAP-ID:\s*(\d+)$"
+            replace="🆔 AMF-UE-ID: $1"
+        >ngap.AMF_UE_NGAP_ID</param>
+    <remark match=".*Frame Number: (\d+)" replace="💡 [Frame $1] NGAP Initial Context Setup — AMF instructs gNB to establish PDU Session resources (DRBs, GTP-U F-TEIDs) with NAS/AS security context after UE authentication completes">frame.number</remark>
+  </sctp-message>
+
+  <!-- NGAP: Initial Context Setup Failure -->
+  <sctp-message bookmark="true" style="crimson wave">
+    <opcode
+            match=".*"
+            replace="InitialContextSetupFailure"
+        >ngap.InitialContextSetupFailure_element</opcode>
+    <param
+            match="^RAN-UE-NGAP-ID:\s*(\d+)$"
+            replace="🆔 RAN-UE-ID: $1"
+        >ngap.RAN_UE_NGAP_ID</param>
+    <param
+            match="^AMF-UE-NGAP-ID:\s*(\d+)$"
+            replace="🆔 AMF-UE-ID: $1"
+        >ngap.AMF_UE_NGAP_ID</param>
+    <param match="(?:[^:]*:\s*)?(.*)" replace="⚠️ Cause: $1">ngap.Cause</param>
+    <remark match=".*Frame Number: (\d+)" replace="💡 [Frame $1] NGAP Initial Context Setup — AMF instructs gNB to establish PDU Session resources (DRBs, GTP-U F-TEIDs) with NAS/AS security context after UE authentication completes">frame.number</remark>
+  </sctp-message>
+
+  <!-- NGAP: PDU Session Resource Setup Request -->
+  <sctp-message bookmark="true" style="tangerine">
+    <opcode
+            match=".*"
+            replace="🎬 PDUSessionResourceSetupRequest"
+        >ngap.PDUSessionResourceSetupRequest_element</opcode>
+    <param
+            match="^RAN-UE-NGAP-ID:\s*(\d+)$"
+            replace="🆔 RAN-UE-ID: $1"
+        >ngap.RAN_UE_NGAP_ID</param>
+    <param
+            match="^AMF-UE-NGAP-ID:\s*(\d+)$"
+            replace="🆔 AMF-UE-ID: $1"
+        >ngap.AMF_UE_NGAP_ID</param>
+    <param
+            match="^pDUSessionID:\s*(\d+)$"
+            replace="🎬 PDU-Session-ID: $1"
+        >ngap.pDUSessionID</param>
+    <remark match=".*Frame Number: (\d+)" replace="💡 [Frame $1] NGAP PDU Session Resource Setup — AMF relays SMF request to gNB to establish radio/N3 resources for a PDU session with negotiated QoS flows and 5QI">frame.number</remark>
+  </sctp-message>
+
+  <!-- NGAP: PDU Session Resource Setup Response -->
+  <sctp-message bookmark="true" style="teal">
+    <opcode
+            match=".*"
+            replace="✅ PDUSessionResourceSetupResponse"
+        >ngap.PDUSessionResourceSetupResponse_element</opcode>
+    <param
+            match="^RAN-UE-NGAP-ID:\s*(\d+)$"
+            replace="🆔 RAN-UE-ID: $1"
+        >ngap.RAN_UE_NGAP_ID</param>
+    <param
+            match="^AMF-UE-NGAP-ID:\s*(\d+)$"
+            replace="🆔 AMF-UE-ID: $1"
+        >ngap.AMF_UE_NGAP_ID</param>
+    <param
+            match="^pDUSessionID:\s*(\d+)$"
+            replace="🎬 PDU-Session-ID: $1"
+        >ngap.pDUSessionID</param>
+    <remark match=".*Frame Number: (\d+)" replace="💡 [Frame $1] NGAP PDU Session Resource Setup — AMF relays SMF request to gNB to establish radio/N3 resources for a PDU session with negotiated QoS flows and 5QI">frame.number</remark>
+  </sctp-message>
+
+  <!-- NGAP: Downlink NAS Transport (fallback for ciphered NAS).
+       Fires when no per-NAS-message template above matched — typically because
+       the inner NAS message is fully encrypted (security header type 2) and
+       Wireshark cannot dissect nas-5gs.mm.message_type. We surface the NAS
+       security header, MAC, and sequence number so the message is still
+       informative even though the message type is opaque. -->
+  <sctp-message style="teal">
+    <opcode
+            match=".*"
+            replace="🔒⬇️ DownlinkNASTransport (ciphered)"
+        >ngap.DownlinkNASTransport_element</opcode>
+    <param
+            match="^.*Security header type:\s*(.+?)\s*\(\d+\).*$"
+            replace="🛡️ Sec: $1"
+        >nas-5gs.security_header_type</param>
+    <param
+            match="^Message authentication code:\s*(.+)$"
+            replace="🔏 MAC: $1"
+        >nas-5gs.msg_auth_code</param>
+    <param
+            match="^Sequence number:\s*(\d+)$"
+            replace="🔢 Seq: $1"
+        >nas-5gs.seq_no</param>
+    <param
+            match="^RAN-UE-NGAP-ID:\s*(\d+)$"
+            replace="🆔 RAN-UE-ID: $1"
+        >ngap.RAN_UE_NGAP_ID</param>
+    <param
+            match="^AMF-UE-NGAP-ID:\s*(\d+)$"
+            replace="🆔 AMF-UE-ID: $1"
+        >ngap.AMF_UE_NGAP_ID</param>
+  </sctp-message>
+
+  <!-- NGAP: Uplink NAS Transport (fallback for ciphered NAS) — see DL above. -->
+  <sctp-message style="teal">
+    <opcode
+            match=".*"
+            replace="🔒⬆️ UplinkNASTransport (ciphered)"
+        >ngap.UplinkNASTransport_element</opcode>
+    <param
+            match="^.*Security header type:\s*(.+?)\s*\(\d+\).*$"
+            replace="🛡️ Sec: $1"
+        >nas-5gs.security_header_type</param>
+    <param
+            match="^Message authentication code:\s*(.+)$"
+            replace="🔏 MAC: $1"
+        >nas-5gs.msg_auth_code</param>
+    <param
+            match="^Sequence number:\s*(\d+)$"
+            replace="🔢 Seq: $1"
+        >nas-5gs.seq_no</param>
+    <param
+            match="^RAN-UE-NGAP-ID:\s*(\d+)$"
+            replace="🆔 RAN-UE-ID: $1"
+        >ngap.RAN_UE_NGAP_ID</param>
+    <param
+            match="^AMF-UE-NGAP-ID:\s*(\d+)$"
+            replace="🆔 AMF-UE-ID: $1"
+        >ngap.AMF_UE_NGAP_ID</param>
+  </sctp-message>
+
+  <!-- NGAP: UE Context Release Command -->
+  <sctp-message bookmark="true" style="crimson">
+    <opcode
+            match=".*"
+            replace="🛑 UEContextReleaseCommand"
+        >ngap.UEContextReleaseCommand_element</opcode>
+    <param
+            match="^AMF-UE-NGAP-ID:\s*(\d+)$"
+            replace="🆔 AMF-UE-ID: $1"
+        >ngap.AMF_UE_NGAP_ID</param>
+    <param match="(?:[^:]*:\s*)?(.*)" replace="⚠️ Cause: $1">ngap.Cause</param>
+    <remark match=".*Frame Number: (\d+)" replace="💡 [Frame $1] NGAP UE Context Release — frees the UE's N2 signalling connection and DRBs; commonly triggered by inactivity, deregistration or handover completion">frame.number</remark>
+  </sctp-message>
+
+  <!-- NGAP: UE Context Release Complete -->
+  <sctp-message bookmark="true" style="teal">
+    <opcode
+            match=".*"
+            replace="✅ UEContextReleaseComplete"
+        >ngap.UEContextReleaseComplete_element</opcode>
+    <param
+            match="^RAN-UE-NGAP-ID:\s*(\d+)$"
+            replace="🆔 RAN-UE-ID: $1"
+        >ngap.RAN_UE_NGAP_ID</param>
+    <param
+            match="^AMF-UE-NGAP-ID:\s*(\d+)$"
+            replace="🆔 AMF-UE-ID: $1"
+        >ngap.AMF_UE_NGAP_ID</param>
+    <remark match=".*Frame Number: (\d+)" replace="💡 [Frame $1] NGAP UE Context Release — frees the UE's N2 signalling connection and DRBs; commonly triggered by inactivity, deregistration or handover completion">frame.number</remark>
+  </sctp-message>
+
+  <!-- NGAP: Generic Procedure (fallback using procedureCode) -->
+  <sctp-message style="steel-blue">
+    <opcode
+            match=".*procedureCode:\s*id-(\w+)\s*\(\d+\).*"
+            replace="$1"
+        >ngap.procedureCode</opcode>
+    <param
+            match="^RAN-UE-NGAP-ID:\s*(\d+)$"
+            replace="🆔 RAN-UE-ID: $1"
+        >ngap.RAN_UE_NGAP_ID</param>
+    <param
+            match="^AMF-UE-NGAP-ID:\s*(\d+)$"
+            replace="🆔 AMF-UE-ID: $1"
+        >ngap.AMF_UE_NGAP_ID</param>
+  </sctp-message>
+
+  <!-- ============================================================
+       PFCP MESSAGES (N4 Interface - SMF to UPF)
+
+       Parameters extracted:
+       - Message Type
+       - Session ID (SEID)
+       - Cause (for responses)
+       - Node ID
+       ============================================================ -->
+
+  <!-- PFCP: Association Setup Request -->
+  <udp-message bookmark="true" style="cyan">
+    <opcode
+            match="^Message Type:\s*PFCP Association Setup Request.*$"
+            replace="🤝 PFCP Association Setup Request"
+        >pfcp.msg_type</opcode>
+    <param
+            match="^IPv4:\s*(.+)$"
+            replace="Node:$1"
+        >pfcp.node_id_ipv4</param>
+    <remark match=".*Frame Number: (\d+)" replace="💡 [Frame $1] PFCP Association Setup — SMF and UPF establish N4 association (CUPS); advertises supported features before any PFCP session is created">frame.number</remark>
+  </udp-message>
+
+  <!-- PFCP: Association Setup Response -->
+  <udp-message bookmark="true" style="cyan">
+    <opcode
+            match="^Message Type:\s*PFCP Association Setup Response.*$"
+            replace="🤝 PFCP Association Setup Response"
+        >pfcp.msg_type</opcode>
+    <param
+            match="^Cause:\s*(.+)$"
+            replace="⚠️ Cause:$1"
+        >pfcp.cause</param>
+    <param
+            match="^IPv4:\s*(.+)$"
+            replace="Node:$1"
+        >pfcp.node_id_ipv4</param>
+    <remark match=".*Frame Number: (\d+)" replace="💡 [Frame $1] PFCP Association Setup — SMF and UPF establish N4 association (CUPS); advertises supported features before any PFCP session is created">frame.number</remark>
+  </udp-message>
+
+  <!-- PFCP: Session Establishment Request -->
+  <udp-message bookmark="true" style="tangerine">
+    <opcode
+            match="^Message Type:\s*PFCP Session Establishment Request.*$"
+            replace="🎬 PFCP Session Establishment Request"
+        >pfcp.msg_type</opcode>
+    <param
+            match="^SEID:\s*(.+)$"
+            replace="SEID:$1"
+        >pfcp.seid</param>
+    <param
+            match="^IPv4 address:\s*(.+)$"
+            replace="F-SEID:$1"
+        >pfcp.f_seid.ipv4</param>
+    <remark match=".*Frame Number: (\d+)" replace="💡 [Frame $1] PFCP Session Establishment — SMF programs UPF with PDRs/FARs/QERs/URRs for a new PDU session, defining packet detection, forwarding, QoS and usage reporting">frame.number</remark>
+  </udp-message>
+
+  <!-- PFCP: Session Establishment Response -->
+  <udp-message bookmark="true" style="teal dashed">
+    <opcode
+            match="^Message Type:\s*PFCP Session Establishment Response.*$"
+            replace="🎬 PFCP Session Establishment Response"
+        >pfcp.msg_type</opcode>
+    <param
+            match="^Cause:\s*(.+)$"
+            replace="⚠️ Cause:$1"
+        >pfcp.cause</param>
+    <param
+            match="^SEID:\s*(.+)$"
+            replace="SEID:$1"
+        >pfcp.seid</param>
+    <remark match=".*Frame Number: (\d+)" replace="💡 [Frame $1] PFCP Session Establishment — SMF programs UPF with PDRs/FARs/QERs/URRs for a new PDU session, defining packet detection, forwarding, QoS and usage reporting">frame.number</remark>
+  </udp-message>
+
+  <!-- PFCP: Session Modification Request -->
+  <udp-message bookmark="true" style="goldenrod">
+    <opcode
+            match="^Message Type:\s*PFCP Session Modification Request.*$"
+            replace="🔄 PFCP Session Modification Request"
+        >pfcp.msg_type</opcode>
+    <param
+            match="^SEID:\s*(.+)$"
+            replace="SEID:$1"
+        >pfcp.seid</param>
+    <remark match=".*Frame Number: (\d+)" replace="💡 [Frame $1] PFCP Session Modification — SMF updates UPF rules for an existing PDU session, typically to install gNB-side F-TEID after NGAP PDU Session Resource Setup Response">frame.number</remark>
+  </udp-message>
+
+  <!-- PFCP: Session Modification Response -->
+  <udp-message bookmark="true" style="teal dashed">
+    <opcode
+            match="^Message Type:\s*PFCP Session Modification Response.*$"
+            replace="🔄 PFCP Session Modification Response"
+        >pfcp.msg_type</opcode>
+    <param
+            match="^Cause:\s*(.+)$"
+            replace="⚠️ Cause:$1"
+        >pfcp.cause</param>
+    <param
+            match="^SEID:\s*(.+)$"
+            replace="SEID:$1"
+        >pfcp.seid</param>
+  </udp-message>
+
+  <!-- PFCP: Session Deletion Request -->
+  <udp-message bookmark="true" style="crimson">
+    <opcode
+            match="^Message Type:\s*PFCP Session Deletion Request.*$"
+            replace="🛑 PFCP Session Deletion Request"
+        >pfcp.msg_type</opcode>
+    <param
+            match="^SEID:\s*(.+)$"
+            replace="SEID:$1"
+        >pfcp.seid</param>
+    <remark match=".*Frame Number: (\d+)" replace="💡 [Frame $1] PFCP Session Deletion — SMF tears down UPF session state on PDU session release, freeing F-TEIDs, PDRs, FARs, QERs and URRs for the UE">frame.number</remark>
+  </udp-message>
+
+  <!-- PFCP: Session Deletion Response -->
+  <udp-message bookmark="true" style="teal dashed">
+    <opcode
+            match="^Message Type:\s*PFCP Session Deletion Response.*$"
+            replace="🛑 PFCP Session Deletion Response"
+        >pfcp.msg_type</opcode>
+    <param
+            match="^Cause:\s*(.+)$"
+            replace="⚠️ Cause:$1"
+        >pfcp.cause</param>
+  </udp-message>
+
+  <!-- PFCP: Generic (fallback) -->
+  <udp-message style="cyan">
+    <opcode
+            match="^Message Type:\s*(.+)$"
+            replace="🔗  PFCP $1"
+        >pfcp.msg_type</opcode>
+    <param
+            match="^SEID:\s*(.+)$"
+            replace="SEID:$1"
+        >pfcp.seid</param>
+  </udp-message>
+
+  <!-- ============================================================
+       GTP-U MESSAGES (N3/N9 Interface - User Plane)
+
+       Parameters extracted:
+       - Message Type
+       - TEID (Tunnel Endpoint Identifier)
+
+       Note: skip-inner="1" on address fields ensures we use the OUTER
+       tunnel IPs (gNB <-> UPF) instead of the INNER encapsulated IPs
+       (UE <-> DN), keeping GTP-U flows connected to the control plane.
+       ============================================================ -->
+
+  <!-- GTP-U: T-PDU (User Data) - shows outer tunnel endpoints -->
+  <message style="teal">
+    <opcode
+            match="^Message Type:\s*T-PDU.*$"
+            replace="🔗 GTP-UT-PDU (User Data)"
+        >gtp.message</opcode>
+    <param match="^TEID:\s*(.+)$" replace="🔗 TEID:$1">gtp.teid</param>
+    <param
+            match="^Length:\s*(\d+).*$"
+            replace="Len:$1"
+        >gtp.length</param>
+    <source>
+      <address skip-inner="1" display="brief">ip.src</address>
+      <port display="brief">udp.srcport</port>
+    </source>
+    <destination>
+      <address skip-inner="1" display="brief">ip.dst</address>
+      <port display="brief">udp.dstport</port>
+    </destination>
+    <remark match=".*Frame Number: (\d+)" replace="💡 [Frame $1] GTP-U T-PDU — user-plane IP packet tunneled between gNB and UPF (N3) or UPF-UPF (N9); TEID identifies the per-QoS-flow tunnel">frame.number</remark>
+  </message>
+
+  <!-- GTP-U: Generic (fallback for other message types) - shows outer tunnel endpoints -->
+  <message style="sea-green">
+    <opcode
+            match="^Message Type:\s*(.+)$"
+            replace="🔗 GTP-U$1"
+        >gtp.message</opcode>
+    <param match="^TEID:\s*(.+)$" replace="🔗 TEID:$1">gtp.teid</param>
+    <source>
+      <address skip-inner="1" display="brief">ip.src</address>
+      <port display="brief">udp.srcport</port>
+    </source>
+    <destination>
+      <address skip-inner="1" display="brief">ip.dst</address>
+      <port display="brief">udp.dstport</port>
+    </destination>
+  </message>
+
+</FXT>
