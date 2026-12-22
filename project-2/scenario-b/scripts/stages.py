@@ -282,7 +282,8 @@ def flow_features(rows, alert_ports):
         up = [p for p in pkts if p["tcp.dstport"] == "3000"]
         duration = float(pkts[-1]["frame.time_epoch"]) - float(pkts[0]["frame.time_epoch"])
         total = sum(int(p["frame.len"]) for p in pkts)
-        uris = [p["http.request.uri"] for p in pkts if p["http.request.uri"]]
+        # TShark also fills http.request.uri on responses, so count packets that carry a method
+        uris = [p["http.request.uri"] for p in pkts if p["http.request.method"]]
         codes = [int(p["http.response.code"]) for p in pkts if p["http.response.code"].isdigit()]
         table.append({
             "stream": int(stream), "source": f"{client['ip.src']}:{client['tcp.srcport']}",
