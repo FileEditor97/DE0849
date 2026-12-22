@@ -3,10 +3,12 @@ pipeline {
     agent any
     options {
         disableConcurrentBuilds()
+        timeout(time: 60, unit: 'MINUTES')
         timestamps()
     }
     environment {
         EVIDENCE_ROOT = "${WORKSPACE}/evidence"
+        STAGES = 'project-2/scenario-b/scripts/stages.py'
     }
     stages {
         stage('2A Preflight') {
@@ -15,9 +17,29 @@ pipeline {
                 sh 'python3 project-2/scenario-b/scripts/preflight.py'
             }
         }
+        stage('2B-1 ZAP baseline') {
+            steps { sh 'python3 "$STAGES" zap-baseline' }
+        }
+        stage('2B-2 Selenium login and session') {
+            steps { sh 'python3 "$STAGES" selenium' }
+        }
+        stage('2B-3 Start packet capture') {
+            steps { sh 'python3 "$STAGES" capture-start' }
+        }
+        stage('2B-4 Controlled SQLi request') {
+            steps { sh 'python3 "$STAGES" sqli-request' }
+        }
+        stage('2B-5 Targeted ZAP SQLi') {
+            steps { sh 'python3 "$STAGES" zap-sqli' }
+        }
+        stage('2C Stop packet capture') {
+            steps { sh 'python3 "$STAGES" capture-stop' }
+        }
     }
     post {
         always {
+            // never leave a capture running after a failed stage
+            sh '[ ! -f "$EVIDENCE_ROOT/latest-run-id" ] || python3 "$STAGES" capture-stop --if-running || true'
             archiveArtifacts artifacts: 'evidence/**', allowEmptyArchive: true
         }
     }
