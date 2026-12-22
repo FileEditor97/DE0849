@@ -39,7 +39,7 @@ if ip -4 route show | grep -E '^10\.(20\.[1-7]|45)\.' | grep -vqE 'br-(ran|n2|n3
 else ok "no subnet overlap"; fi
 
 port=$(sed -n 's/^PROM_PORT=\([0-9]*\).*/\1/p' .env); port=${port:-9090}
-if docker ps --format '{{.Names}}' 2>/dev/null | grep -x scenario-b-prometheus >/dev/null; then ok "Prometheus already running on port $port"
+if docker ps --format '{{.Names}}' 2>/dev/null | grep -x p1-scenario-b-prometheus >/dev/null; then ok "Prometheus already running on port $port"
 elif ss -ltn | awk '{print $4}' | grep -E ":$port\$" >/dev/null; then bad "host port $port is in use: change PROM_PORT in .env"
 else ok "host port $port free (Prometheus)"; fi
 

@@ -86,47 +86,47 @@ default via 10.2.0.2 dev eth0 proto dhcp src 10.2.0.12 metric 100
 ==================== Docker services ====================
 $ docker ps --format table {{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}
 NAMES                     IMAGE                         STATUS                  PORTS
-first-scenario-a-iperf3   networkstatic/iperf3:latest   Up About an hour        [::]:5201->5201/tcp, [::]:5201->5201/udp, 0.0.0.0:0->5201/tcp, 0.0.0.0:0->5201/udp
-scenario-b-gnb-node       prom/node-exporter:v1         Up 2 hours              
-scenario-b-ue-probe       prom/blackbox-exporter:v0     Up 4 hours              
-scenario-b-ue-node        prom/node-exporter:v1         Up 4 hours              
-scenario-b-prometheus     prom/prometheus:v3            Up 2 hours              0.0.0.0:9090->9090/tcp, [::]:9090->9090/tcp
-scenario-b-ue             gradiant/ueransim:3.3.0       Up 4 hours (healthy)    
-scenario-b-pushgateway    prom/pushgateway:v1           Up 5 hours              9091/tcp
-scenario-b-upf-node       prom/node-exporter:v1         Up 5 hours              
-scenario-b-gnb            gradiant/ueransim:3.3.0       Up 18 hours (healthy)   
-scenario-b-amf            gradiant/open5gs:2.8.0        Up 18 hours (healthy)   
-scenario-b-nssf           gradiant/open5gs:2.8.0        Up 18 hours             
-scenario-b-pcf            gradiant/open5gs:2.8.0        Up 18 hours             
-scenario-b-ausf           gradiant/open5gs:2.8.0        Up 18 hours             
-scenario-b-udr            gradiant/open5gs:2.8.0        Up 18 hours             
-scenario-b-udm            gradiant/open5gs:2.8.0        Up 18 hours             
-scenario-b-smf            gradiant/open5gs:2.8.0        Up 18 hours             
-scenario-b-bsf            gradiant/open5gs:2.8.0        Up 18 hours             
-scenario-b-scp            gradiant/open5gs:2.8.0        Up 18 hours             
-scenario-b-upf            gradiant/open5gs:2.8.0        Up 18 hours             
-scenario-b-nrf            gradiant/open5gs:2.8.0        Up 18 hours             
-scenario-b-nginx          nginx:1.31-alpine             Up 19 hours             80/tcp
-scenario-b-iperf3         gradiant/ueransim:3.3.0       Up 19 hours             
-scenario-b-mongodb        mongo:9.0                     Up 19 hours (healthy)   27017/tcp
-first-scenario-a-nginx    nginx:1.31-alpine             Up About an hour        [::]:80->80/tcp, 0.0.0.0:0->80/tcp
+p1-scenario-a-iperf3      networkstatic/iperf3:latest   Up About an hour        [::]:5201->5201/tcp, [::]:5201->5201/udp, 0.0.0.0:0->5201/tcp, 0.0.0.0:0->5201/udp
+p1-scenario-b-gnb-node    prom/node-exporter:v1         Up 2 hours
+p1-scenario-b-ue-probe    prom/blackbox-exporter:v0     Up 4 hours
+p1-scenario-b-ue-node     prom/node-exporter:v1         Up 4 hours
+p1-scenario-b-prometheus  prom/prometheus:v3            Up 2 hours              0.0.0.0:9090->9090/tcp, [::]:9090->9090/tcp
+p1-scenario-b-ue          gradiant/ueransim:3.3.0       Up 4 hours (healthy)
+p1-scenario-b-pushgateway prom/pushgateway:v1           Up 5 hours              9091/tcp
+p1-scenario-b-upf-node    prom/node-exporter:v1         Up 5 hours
+p1-scenario-b-gnb         gradiant/ueransim:3.3.0       Up 18 hours (healthy)
+p1-scenario-b-amf         gradiant/open5gs:2.8.0        Up 18 hours (healthy)
+p1-scenario-b-nssf        gradiant/open5gs:2.8.0        Up 18 hours
+p1-scenario-b-pcf         gradiant/open5gs:2.8.0        Up 18 hours
+p1-scenario-b-ausf        gradiant/open5gs:2.8.0        Up 18 hours
+p1-scenario-b-udr         gradiant/open5gs:2.8.0        Up 18 hours
+p1-scenario-b-udm         gradiant/open5gs:2.8.0        Up 18 hours
+p1-scenario-b-smf         gradiant/open5gs:2.8.0        Up 18 hours
+p1-scenario-b-bsf         gradiant/open5gs:2.8.0        Up 18 hours
+p1-scenario-b-scp         gradiant/open5gs:2.8.0        Up 18 hours
+p1-scenario-b-upf         gradiant/open5gs:2.8.0        Up 18 hours
+p1-scenario-b-nrf         gradiant/open5gs:2.8.0        Up 18 hours
+p1-scenario-b-nginx       nginx:1.31-alpine             Up 19 hours             80/tcp
+p1-scenario-b-iperf3      gradiant/ueransim:3.3.0       Up 19 hours
+p1-scenario-b-mongodb     mongo:9.0                     Up 19 hours (healthy)   27017/tcp
+p1-scenario-a-nginx       nginx:1.31-alpine             Up About an hour        [::]:80->80/tcp, 0.0.0.0:0->80/tcp
 
 $ docker network inspect dn-net --format subnet={{range .IPAM.Config}}{{.Subnet}} gw={{.Gateway}}{{end}} opts={{json .Options}}{{"\n"}}{{range .Containers}}{{.Name}} {{.IPv4Address}}{{"\n"}}{{end}}
 subnet=10.0.4.0/24 gw=10.0.4.1 opts={"com.docker.network.bridge.gateway_mode_ipv4":"routed","com.docker.network.bridge.name":"br-dn"}
-first-scenario-a-nginx 10.0.4.10/24
-first-scenario-a-iperf3 10.0.4.20/24
+p1-scenario-a-nginx 10.0.4.10/24
+p1-scenario-a-iperf3 10.0.4.20/24
 
 
 
 ==================== Listening sockets inside containers ====================
-# first-scenario-a-nginx (pid 550988)
+# p1-scenario-a-nginx (pid 550988)
 $ nsenter -t 550988 -n ss -ltn
 State  Recv-Q Send-Q Local Address:Port  Peer Address:Port
 LISTEN 0      4096      127.0.0.11:42869      0.0.0.0:*   
 LISTEN 0      511          0.0.0.0:80         0.0.0.0:*   
 LISTEN 0      511             [::]:80            [::]:*   
 
-# first-scenario-a-iperf3 (pid 551078)
+# p1-scenario-a-iperf3 (pid 551078)
 $ nsenter -t 551078 -n ss -ltn
 State  Recv-Q Send-Q Local Address:Port  Peer Address:Port
 LISTEN 0      4096      127.0.0.11:43427      0.0.0.0:*   
@@ -195,7 +195,7 @@ Chain DOCKER-USER (1 references)
 
 
 ==================== Server-side proof (client IP should be 10.0.1.10, i.e. no NAT) ====================
-$ docker logs --tail 3 first-scenario-a-nginx
+$ docker logs --tail 3 p1-scenario-a-nginx
 10.0.1.10 - - [08/Dec/2026:16:57:53 +0000] "GET / HTTP/1.1" 200 896 "-" "curl/8.14.1" "-"
 10.0.1.10 - - [08/Dec/2026:16:57:54 +0000] "GET / HTTP/1.1" 200 896 "-" "curl/8.14.1" "-"
 10.0.1.10 - - [08/Dec/2026:18:05:17 +0000] "GET / HTTP/1.1" 200 896 "-" "curl/8.14.1" "-"

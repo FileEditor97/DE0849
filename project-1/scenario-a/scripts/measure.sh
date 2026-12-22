@@ -19,8 +19,8 @@ UDP_RATE=${UDP_RATE:-30M}              # same offered load as Scenario B
 APP=10.0.4.10
 PERF=10.0.4.20
 UE_IP=10.0.1.10
-NGINX=first-scenario-a-nginx
-IPERF=first-scenario-a-iperf3
+NGINX=p1-scenario-a-nginx
+IPERF=p1-scenario-a-iperf3
 CONDITIONS="none:baseline access-core:delay core-host:delay access-core:loss core-host:loss access-core:rate core-host:rate"
 
 ue()     { ip netns exec ue "$@"; }
@@ -61,8 +61,8 @@ impair clear >/dev/null || exit 1
   echo "client: $(iperf3 --version | head -1)"
   echo "server: $(docker exec $IPERF iperf3 --version | head -1)"
   echo "loadavg=$(cat /proc/loadavg)"
-  echo "scenario_b_containers_running=$(docker ps -q --filter name=scenario-b- | wc -l)"
-  docker ps --format '{{.Names}} {{.Image}}' --filter name=first-scenario-a
+  echo "scenario_b_containers_running=$(docker ps -q --filter name=p1-scenario-b- | wc -l)"
+  docker ps --format '{{.Names}} {{.Image}}' --filter name=p1-scenario-a
 } >"$OUT/environment.txt" 2>&1
 
 # cap <file> <snaplen> <interface> [namespace]

@@ -1,7 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <module type="WEB_MODULE" version="4">
   <component name="NewModuleRootManager">
-    <content url="file://$MODULE_DIR$" />
+    <content url="file://$MODULE_DIR$">
+      <excludeFolder url="file://$MODULE_DIR$/project-1/_wireshark" />
+      <excludeFolder url="file://$MODULE_DIR$/project-1/scenario-a/results" />
+      <excludeFolder url="file://$MODULE_DIR$/project-1/scenario-b/results" />
+      <excludeFolder url="file://$MODULE_DIR$/project-2/_ISCXIDS2012_dataset" />
+    </content>
     <orderEntry type="inheritedJdk" />
     <orderEntry type="sourceFolder" forTests="false" />
   </component>

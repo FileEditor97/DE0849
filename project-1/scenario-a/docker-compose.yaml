@@ -1,11 +1,11 @@
 # Project 1 - Scenario A - simple networking
-name: first-scenario-a
+name: p1-scenario-a
 
 services:
   nginx:
     # https://hub.docker.com/_/nginx
     image: nginx:1.31-alpine
-    container_name: first-scenario-a-nginx
+    container_name: p1-scenario-a-nginx
     restart: unless-stopped
     networks:
       dn-net:
@@ -16,7 +16,7 @@ services:
   iperf3:
     # https://hub.docker.com/r/networkstatic/iperf3
     image: networkstatic/iperf3:latest
-    container_name: first-scenario-a-iperf3
+    container_name: p1-scenario-a-iperf3
     restart: unless-stopped
     command: ["-s"] # run as server, default ports 5201 tcp
     networks:

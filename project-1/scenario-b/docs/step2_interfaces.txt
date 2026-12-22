@@ -1,37 +1,37 @@
-== Network scenario-b-ran
+== Network p1-scenario-b-ran
 bridge=br-ran subnet=10.20.1.0/24
-  scenario-b-ue 10.20.1.20/24
-  scenario-b-gnb 10.20.1.10/24
+  p1-scenario-b-ue 10.20.1.20/24
+  p1-scenario-b-gnb 10.20.1.10/24
 -- host ports of br-ran
 veth371eae6@if3  UP             02:ca:10:03:b2:25 <BROADCAST,MULTICAST,UP,LOWER_UP>
 vethb1c9b52@if2  UP             86:9d:54:27:10:96 <BROADCAST,MULTICAST,UP,LOWER_UP>
-== Network scenario-b-n2
+== Network p1-scenario-b-n2
 bridge=br-n2 subnet=10.20.2.0/24
-  scenario-b-amf 10.20.2.12/24
-  scenario-b-gnb 10.20.2.10/24
+  p1-scenario-b-amf 10.20.2.12/24
+  p1-scenario-b-gnb 10.20.2.10/24
 -- host ports of br-n2
 veth152e00a@if2  UP             5a:35:f3:1a:f9:c0 <BROADCAST,MULTICAST,UP,LOWER_UP>
 veth0d77c7e@if4  UP             ce:31:77:44:4b:d8 <BROADCAST,MULTICAST,UP,LOWER_UP>
-== Network scenario-b-n3
+== Network p1-scenario-b-n3
 bridge=br-n3 subnet=10.20.3.0/24
-  scenario-b-upf 10.20.3.14/24
-  scenario-b-gnb 10.20.3.10/24
+  p1-scenario-b-upf 10.20.3.14/24
+  p1-scenario-b-gnb 10.20.3.10/24
 -- host ports of br-n3
 veth46bcc07@if3  UP             36:08:04:0d:0a:05 <BROADCAST,MULTICAST,UP,LOWER_UP>
 vethece2d97@if2  UP             b6:7c:a9:08:bc:54 <BROADCAST,MULTICAST,UP,LOWER_UP>
 == Network scenario-b-sbi
 bridge=br-sbi subnet=10.20.4.0/24
-  scenario-b-mongodb 10.20.4.20/24
-  scenario-b-scp 10.20.4.11/24
-  scenario-b-ausf 10.20.4.16/24
-  scenario-b-pcf 10.20.4.17/24
-  scenario-b-bsf 10.20.4.19/24
-  scenario-b-nssf 10.20.4.18/24
-  scenario-b-nrf 10.20.4.10/24
-  scenario-b-smf 10.20.4.13/24
-  scenario-b-amf 10.20.4.12/24
-  scenario-b-udr 10.20.4.14/24
-  scenario-b-udm 10.20.4.15/24
+  p1-scenario-b-mongodb 10.20.4.20/24
+  p1-scenario-b-scp 10.20.4.11/24
+  p1-scenario-b-ausf 10.20.4.16/24
+  p1-scenario-b-pcf 10.20.4.17/24
+  p1-scenario-b-bsf 10.20.4.19/24
+  p1-scenario-b-nssf 10.20.4.18/24
+  p1-scenario-b-nrf 10.20.4.10/24
+  p1-scenario-b-smf 10.20.4.13/24
+  p1-scenario-b-amf 10.20.4.12/24
+  p1-scenario-b-udr 10.20.4.14/24
+  p1-scenario-b-udm 10.20.4.15/24
 -- host ports of br-sbi
 veth62583d7@if2  UP             b2:ad:a1:b0:be:28 <BROADCAST,MULTICAST,UP,LOWER_UP>
 vethc9df427@if2  UP             ae:fe:6c:af:08:ba <BROADCAST,MULTICAST,UP,LOWER_UP>

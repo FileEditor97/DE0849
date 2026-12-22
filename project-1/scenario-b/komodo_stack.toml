@@ -1,6 +1,6 @@
 # Komodo Stack for Scenario B (Resource Sync, or copy the values into the UI)
 [[stack]]
-name = "first-scenario-b"
+name = "p1-scenario-b"
 description = "5G SA lab: Open5GS + UERANSIM"
 
 [stack.config]

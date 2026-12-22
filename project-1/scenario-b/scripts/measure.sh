@@ -19,16 +19,16 @@ PERF=10.20.6.21                        # iperf3 server
 CONDITIONS="none:baseline n3:delay n6:delay n3:loss n6:loss n3:rate n6:rate"
 NOMON="not (tcp port 9090 or tcp port 9100 or tcp port 9115)"
 
-ue()     { docker exec scenario-b-ue "$@"; }
-pid_of() { docker inspect -f '{{.State.Pid}}' "scenario-b-$1"; }
+ue()     { docker exec p1-scenario-b-ue "$@"; }
+pid_of() { docker inspect -f '{{.State.Pid}}' "p1-scenario-b-$1"; }
 say()    { echo "[$(date -u +%H:%M:%S)] $*"; }
 impair() { bash scripts/impair.sh "$@"; }
 
 for c in ue gnb upf nginx iperf3 pushgateway; do
-  [[ $(docker inspect -f '{{.State.Running}}' "scenario-b-$c" 2>/dev/null) == true ]] ||
-    { echo "Container scenario-b-$c is not running"; exit 1; }
+  [[ $(docker inspect -f '{{.State.Running}}' "p1-scenario-b-$c" 2>/dev/null) == true ]] ||
+    { echo "Container p1-scenario-b-$c is not running"; exit 1; }
 done
-[[ $(docker inspect -f '{{.State.Health.Status}}' scenario-b-ue) == healthy ]] || { echo "UE has no PDU session"; exit 1; }
+[[ $(docker inspect -f '{{.State.Health.Status}}' p1-scenario-b-ue) == healthy ]] || { echo "UE has no PDU session"; exit 1; }
 modprobe -a sch_netem sch_tbf || { echo "This kernel has no sch_netem / sch_tbf module"; exit 1; }
 command -v tc >/dev/null && command -v tcpdump >/dev/null || { echo "tc and tcpdump are required"; exit 1; }
 UE_IP=$(ue ip -4 -o addr show uesimtun0 | awk '{split($4,a,"/"); print a[1]}')
@@ -54,7 +54,7 @@ impair clear >/dev/null || exit 1
   echo "start_utc=$(date -u +%FT%TZ) mode=$MODE reps=$REPS ping_count=$PING_COUNT duration_s=$DURATION http_count=$HTTP_COUNT"
   echo "udp_rate=$UDP_RATE ue_ip=$UE_IP"
   echo "kernel=$(uname -r)"; tc -V; ue iperf3 --version | head -1
-  docker ps --filter name=scenario-b- --format '{{.Names}} {{.Image}}'
+  docker ps --filter name=p1-scenario-b- --format '{{.Names}} {{.Image}}'
 } >"$OUT/environment.txt" 2>&1
 
 # cap <file> <interface> [container]
@@ -104,7 +104,7 @@ iperf_run() { # <tcp|udp> <run dir> <iperf3 args...>
   for try in 1 2; do
     before=$(counters "$test" before)
     if [[ $test == udp ]]; then loaded_probes "$dir" & probes=$!; fi
-    docker exec scenario-b-ue timeout $((DURATION + 30)) iperf3 -c "$PERF" -t "$DURATION" -J --connect-timeout 5000 "$@" >"$dir/$test.json" 2>&1
+    docker exec p1-scenario-b-ue timeout $((DURATION + 30)) iperf3 -c "$PERF" -t "$DURATION" -J --connect-timeout 5000 "$@" >"$dir/$test.json" 2>&1
     after=$(counters "$test" after)
     [[ -n $probes ]] && wait "$probes"
     grep -q '"error"' "$dir/$test.json" || break

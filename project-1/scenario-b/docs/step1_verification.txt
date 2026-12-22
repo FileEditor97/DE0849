@@ -1,31 +1,31 @@
 
 ==================== Containers and networks ====================
-$ docker ps -a --filter name=scenario-b- --format table {{.Names}}\t{{.State}}\t{{.Status}}
+$ docker ps -a --filter name=p1-scenario-b- --format table {{.Names}}\t{{.State}}\t{{.Status}}
 NAMES                    STATE     STATUS
-scenario-b-ue-probe      running   Up 20 minutes
-scenario-b-ue-node       running   Up 20 minutes
-scenario-b-prometheus    running   Up 20 minutes
-scenario-b-ue            running   Up 20 minutes (healthy)
-scenario-b-pushgateway   running   Up 20 minutes
-scenario-b-upf-node      running   Up 20 minutes
-scenario-b-gnb           running   Up 13 hours (healthy)
-scenario-b-amf           running   Up 13 hours (healthy)
-scenario-b-nssf          running   Up 13 hours
-scenario-b-pcf           running   Up 13 hours
-scenario-b-ausf          running   Up 13 hours
-scenario-b-udr           running   Up 13 hours
-scenario-b-udm           running   Up 13 hours
-scenario-b-smf           running   Up 13 hours
-scenario-b-bsf           running   Up 13 hours
-scenario-b-scp           running   Up 13 hours
-scenario-b-provision     exited    Exited (0) 20 minutes ago
-scenario-b-upf           running   Up 13 hours
-scenario-b-nrf           running   Up 13 hours
-scenario-b-nginx         running   Up 14 hours
-scenario-b-iperf3        running   Up 14 hours
-scenario-b-mongodb       running   Up 14 hours (healthy)
+p1-scenario-b-ue-probe      running   Up 20 minutes
+p1-scenario-b-ue-node       running   Up 20 minutes
+p1-scenario-b-prometheus    running   Up 20 minutes
+p1-scenario-b-ue            running   Up 20 minutes (healthy)
+p1-scenario-b-pushgateway   running   Up 20 minutes
+p1-scenario-b-upf-node      running   Up 20 minutes
+p1-scenario-b-gnb           running   Up 13 hours (healthy)
+p1-scenario-b-amf           running   Up 13 hours (healthy)
+p1-scenario-b-nssf          running   Up 13 hours
+p1-scenario-b-pcf           running   Up 13 hours
+p1-scenario-b-ausf          running   Up 13 hours
+p1-scenario-b-udr           running   Up 13 hours
+p1-scenario-b-udm           running   Up 13 hours
+p1-scenario-b-smf           running   Up 13 hours
+p1-scenario-b-bsf           running   Up 13 hours
+p1-scenario-b-scp           running   Up 13 hours
+p1-scenario-b-provision     exited    Exited (0) 20 minutes ago
+p1-scenario-b-upf           running   Up 13 hours
+p1-scenario-b-nrf           running   Up 13 hours
+p1-scenario-b-nginx         running   Up 14 hours
+p1-scenario-b-iperf3        running   Up 14 hours
+p1-scenario-b-mongodb       running   Up 14 hours (healthy)
 
-$ docker logs --tail 3 scenario-b-provision
+$ docker logs --tail 3 p1-scenario-b-provision
 subscribers: 1
 subscribers: 1
 subscribers: 1

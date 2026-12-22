@@ -59,13 +59,13 @@ PIDS=()
 RESTART_NEEDED=0
 
 say() { echo "[$(date +%H:%M:%S)] $*"; }
-ue()  { docker exec scenario-b-ue "$@"; }
+ue()  { docker exec p1-scenario-b-ue "$@"; }
 
 # cap <file.pcap> <snaplen> <interface> [container]   (with container: capture inside its namespace)
 cap() {
   local file=$1 snap=$2 ifc=$3 ctr=${4:-} pre=()
   if [[ -n $ctr ]]; then
-    local pid; pid=$(docker inspect -f '{{.State.Pid}}' "scenario-b-$ctr")
+    local pid; pid=$(docker inspect -f '{{.State.Pid}}' "p1-scenario-b-$ctr")
     pre=(nsenter -t "$pid" -n)
   fi
   # -Z root: keep write access to the results directory
@@ -86,7 +86,7 @@ cleanup() {
   for p in "${PIDS[@]}"; do kill -TERM "$p" 2>/dev/null; done
   if [[ $RESTART_NEEDED -eq 1 ]]; then
     say "interrupted: starting stopped containers again"
-    for c in $NFS gnb ue; do docker start "scenario-b-$c" >/dev/null; done
+    for c in $NFS gnb ue; do docker start "p1-scenario-b-$c" >/dev/null; done
     sleep 15
   fi
   # Sidecars must rejoin the current namespaces, and the probe must run again
@@ -106,13 +106,13 @@ wait_for() {
   say "ok: $what"
 }
 # no grep -q: with pipefail an early exit would fail a matching check
-logged()  { docker logs --since "$SINCE" "scenario-b-$1" 2>&1 | grep "$2" >/dev/null; }
-healthy() { [[ $(docker inspect -f '{{.State.Health.Status}}' "scenario-b-$1") == healthy ]]; }
+logged()  { docker logs --since "$SINCE" "p1-scenario-b-$1" 2>&1 | grep "$2" >/dev/null; }
+healthy() { [[ $(docker inspect -f '{{.State.Health.Status}}' "p1-scenario-b-$1") == healthy ]]; }
 # sidecar <docker action> <name...> : does nothing if monitoring is not deployed
 sidecar() {
   local action=$1 c; shift
   for c in "$@"; do
-    docker inspect "scenario-b-$c" >/dev/null 2>&1 && docker "$action" "scenario-b-$c" >/dev/null
+    docker inspect "p1-scenario-b-$c" >/dev/null 2>&1 && docker "$action" "p1-scenario-b-$c" >/dev/null
   done
   return 0
 }
@@ -123,7 +123,7 @@ if [[ $MODE == decode ]]; then
 fi
 
 for c in $NFS gnb ue nginx iperf3 mongodb; do
-  docker inspect "scenario-b-$c" >/dev/null 2>&1 || { echo "Container scenario-b-$c not found. Deploy the stack first."; exit 1; }
+  docker inspect "p1-scenario-b-$c" >/dev/null 2>&1 || { echo "Container p1-scenario-b-$c not found. Deploy the stack first."; exit 1; }
 done
 command -v tcpdump >/dev/null || { echo "tcpdump is not installed"; exit 1; }
 
@@ -136,8 +136,8 @@ if [[ $MODE != traffic ]]; then
   RESTART_NEEDED=1
   MONITORING_TOUCHED=1
   sidecar stop $SIDECARS
-  docker stop -t 5 scenario-b-ue scenario-b-gnb >/dev/null
-  for c in $NFS; do docker stop -t 5 "scenario-b-$c" >/dev/null; done
+  docker stop -t 5 p1-scenario-b-ue p1-scenario-b-gnb >/dev/null
+  for c in $NFS; do docker stop -t 5 "p1-scenario-b-$c" >/dev/null; done
   SINCE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 
   # Capture before anything starts: HTTP/2 on the SBI can only be decoded from the first packet
@@ -149,7 +149,7 @@ if [[ $MODE != traffic ]]; then
   sleep 2
 
   say "starting core network functions"
-  for c in $NFS; do docker start "scenario-b-$c" >/dev/null; done
+  for c in $NFS; do docker start "p1-scenario-b-$c" >/dev/null; done
   # Wait for every NF, so that this capture shows a clean registration
   for c in amf smf ausf udm udr pcf nssf bsf; do
     wait_for "$c registered with NRF" 90 logged "$c" "NF registered \[Heartbeat"
@@ -158,12 +158,12 @@ if [[ $MODE != traffic ]]; then
   sleep 3
 
   say "starting gNB (NG Setup)"
-  docker start scenario-b-gnb >/dev/null
+  docker start p1-scenario-b-gnb >/dev/null
   wait_for "N2 association" 60 healthy gnb
   sleep 3
 
   say "starting UE (registration, PDU session)"
-  docker start scenario-b-ue >/dev/null
+  docker start p1-scenario-b-ue >/dev/null
   RESTART_NEEDED=0
   wait_for "PDU session" 90 healthy ue || { stop_caps; echo "No PDU session; captures kept in $OUT"; exit 1; }
   sleep 3
@@ -206,7 +206,7 @@ fi
 say "saving logs"
 strip_ansi() { sed 's/\x1b\[[0-9;]*m//g'; }
 for c in $NFS gnb ue nginx iperf3; do
-  docker logs --since "$SINCE" "scenario-b-$c" 2>&1 | strip_ansi >"$OUT/logs/$c.log"
+  docker logs --since "$SINCE" "p1-scenario-b-$c" 2>&1 | strip_ansi >"$OUT/logs/$c.log"
 done
 
 say "writing summary"
@@ -215,8 +215,8 @@ say "writing summary"
   echo
   # veth indexes change on every container restart, so record the mapping of this run
   for n in ran n2 n3 sbi n4 n6; do
-    echo "== Network scenario-b-$n"
-    docker network inspect "scenario-b-$n" --format       'bridge={{index .Options "com.docker.network.bridge.name"}} subnet={{range .IPAM.Config}}{{.Subnet}}{{end}}{{range .Containers}}{{println}}  {{.Name}} {{.IPv4Address}}{{end}}'
+    echo "== Network p1-scenario-b-$n"
+    docker network inspect "p1-scenario-b-$n" --format       'bridge={{index .Options "com.docker.network.bridge.name"}} subnet={{range .IPAM.Config}}{{.Subnet}}{{end}}{{range .Containers}}{{println}}  {{.Name}} {{.IPv4Address}}{{end}}'
     echo "-- host ports of br-$n"
     ip -br link show master "br-$n"
   done
@@ -224,7 +224,7 @@ say "writing summary"
   echo "== Container interfaces (name@ifN: N is the index of the host-side veth)"
   ip -o link show | awk -F': ' '/veth/{print "  host " $1 ": " $2}'
   for c in ue gnb amf smf upf nginx iperf3; do
-    echo "-- $c"; docker exec "scenario-b-$c" ip link show | grep -E '^[0-9]+:'
+    echo "-- $c"; docker exec "p1-scenario-b-$c" ip link show | grep -E '^[0-9]+:'
   done
   echo
   echo "== Packets per file (captured / dropped by kernel)"

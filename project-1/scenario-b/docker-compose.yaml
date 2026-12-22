@@ -1,5 +1,5 @@
 # Project 1 - Scenario B - 5G SA (Open5GS + UERANSIM)
-name: scenario-b
+name: p1-scenario-b
 
 # For every open5gs and ueransim container we provide separate config.
 # Configs are located in ./configs/
@@ -12,7 +12,7 @@ x-nf: &nf
 services:
   mongodb:
     image: ${MONGO_IMAGE}
-    container_name: scenario-b-mongodb
+    container_name: p1-scenario-b-mongodb
     restart: unless-stopped
     volumes: [ "mongo-data:/data/db" ]
     healthcheck:
@@ -27,7 +27,7 @@ services:
   # One-shot: creates or replaces the test subscriber, then exits
   provision:
     image: ${MONGO_IMAGE}
-    container_name: scenario-b-provision
+    container_name: p1-scenario-b-provision
     restart: "no"
     entrypoint: ["bash", "/config/provision.sh"]
     environment:
@@ -43,7 +43,7 @@ services:
   # NF Repository Function
   nrf:
     <<: *nf
-    container_name: scenario-b-nrf
+    container_name: p1-scenario-b-nrf
     command: ["open5gs-nrfd", "-c", "/config/nrf.yaml"]
     volumes: [ "./configs/open5gs/nrf.yaml:/config/nrf.yaml:ro" ]
     networks:
@@ -52,7 +52,7 @@ services:
   # Service Communication Proxy
   scp:
     <<: *nf
-    container_name: scenario-b-scp
+    container_name: p1-scenario-b-scp
     command: ["open5gs-scpd", "-c", "/config/scp.yaml"]
     volumes: [ "./configs/open5gs/scp.yaml:/config/scp.yaml:ro" ]
     depends_on: [nrf]
@@ -62,7 +62,7 @@ services:
   # Authentication Server Function
   ausf:
     <<: *nf
-    container_name: scenario-b-ausf
+    container_name: p1-scenario-b-ausf
     command: ["open5gs-ausfd", "-c", "/config/ausf.yaml"]
     volumes: [ "./configs/open5gs/ausf.yaml:/config/ausf.yaml:ro" ]
     depends_on: [scp]
@@ -72,7 +72,7 @@ services:
   # Unified Data Management
   udm:
     <<: *nf
-    container_name: scenario-b-udm
+    container_name: p1-scenario-b-udm
     command: ["open5gs-udmd", "-c", "/config/udm.yaml"]
     volumes: [ "./configs/open5gs/udm.yaml:/config/udm.yaml:ro" ]
     depends_on: [scp]
@@ -82,7 +82,7 @@ services:
   # Network Slice Selection Function
   nssf:
     <<: *nf
-    container_name: scenario-b-nssf
+    container_name: p1-scenario-b-nssf
     command: ["open5gs-nssfd", "-c", "/config/nssf.yaml"]
     volumes: [ "./configs/open5gs/nssf.yaml:/config/nssf.yaml:ro" ]
     depends_on: [scp]
@@ -92,7 +92,7 @@ services:
   # Binding Support Function
   bsf:
     <<: *nf
-    container_name: scenario-b-bsf
+    container_name: p1-scenario-b-bsf
     command: ["open5gs-bsfd", "-c", "/config/bsf.yaml"]
     volumes: [ "./configs/open5gs/bsf.yaml:/config/bsf.yaml:ro" ]
     depends_on: [scp]
@@ -102,7 +102,7 @@ services:
   # Unified Data Repository
   udr:
     <<: *nf
-    container_name: scenario-b-udr
+    container_name: p1-scenario-b-udr
     command: ["open5gs-udrd", "-c", "/config/udr.yaml"]
     volumes: [ "./configs/open5gs/udr.yaml:/config/udr.yaml:ro" ]
     environment:
@@ -116,7 +116,7 @@ services:
   # Policy and Charging Function
   pcf:
     <<: *nf
-    container_name: scenario-b-pcf
+    container_name: p1-scenario-b-pcf
     command: ["open5gs-pcfd", "-c", "/config/pcf.yaml"]
     volumes: [ "./configs/open5gs/pcf.yaml:/config/pcf.yaml:ro" ]
     environment:
@@ -130,7 +130,7 @@ services:
   # Access and Mobility Management Function
   amf:
     <<: *nf
-    container_name: scenario-b-amf
+    container_name: p1-scenario-b-amf
     command: ["open5gs-amfd", "-c", "/config/amf.yaml"]
     volumes: [ "./configs/open5gs/amf.yaml:/config/amf.yaml:ro" ]
     depends_on: [scp]
@@ -147,7 +147,7 @@ services:
   # Session Management Function
   smf:
     <<: *nf
-    container_name: scenario-b-smf
+    container_name: p1-scenario-b-smf
     command: ["open5gs-smfd", "-c", "/config/smf.yaml"]
     volumes: [ "./configs/open5gs/smf.yaml:/config/smf.yaml:ro" ]
     depends_on: [scp, upf]
@@ -158,7 +158,7 @@ services:
   # User Plane Function
   upf:
     <<: *nf
-    container_name: scenario-b-upf
+    container_name: p1-scenario-b-upf
     command: ["open5gs-upfd", "-c", "/config/upf.yaml"]
     volumes: [ "./configs/open5gs/upf.yaml:/config/upf.yaml:ro" ]
     # The image entrypoint creates ogstun and writes sysctls, which needs privileges
@@ -175,7 +175,7 @@ services:
   # gNB (5G SA basestation)
   gnb:
     image: ${UERANSIM_IMAGE}
-    container_name: scenario-b-gnb
+    container_name: p1-scenario-b-gnb
     restart: unless-stopped
     entrypoint: ["bash", "/config/gnb-start.sh"]
     volumes:
@@ -197,7 +197,7 @@ services:
   # User Equipment
   ue:
     image: ${UERANSIM_IMAGE}
-    container_name: scenario-b-ue
+    container_name: p1-scenario-b-ue
     restart: unless-stopped
     entrypoint: ["bash", "/config/ue-start.sh"]
     environment:
@@ -226,7 +226,7 @@ services:
   # Data network. Replies to UE addresses go back through the UPF (no NAT).
   nginx:
     image: ${NGINX_IMAGE}
-    container_name: scenario-b-nginx
+    container_name: p1-scenario-b-nginx
     restart: unless-stopped
     cap_add: [NET_ADMIN]
     command: ["sh", "-c", "ip route replace 10.45.0.0/16 via 10.20.6.14 && exec nginx -g 'daemon off;'"]
@@ -235,7 +235,7 @@ services:
 
   iperf3:
     image: ${UERANSIM_IMAGE} # has iperf3 and iproute2
-    container_name: scenario-b-iperf3
+    container_name: p1-scenario-b-iperf3
     restart: unless-stopped
     cap_add: [NET_ADMIN]
     entrypoint: ["sh", "-c", "ip route replace 10.45.0.0/16 via 10.20.6.14 && exec iperf3 -s"]
@@ -245,7 +245,7 @@ services:
   # ---------------------------------------------------------------- observability
   prometheus:
     image: ${PROMETHEUS_IMAGE}
-    container_name: scenario-b-prometheus
+    container_name: p1-scenario-b-prometheus
     restart: unless-stopped
     command:
       - --config.file=/config/prometheus.yml
@@ -264,14 +264,14 @@ services:
 
   pushgateway:
     image: ${PUSHGATEWAY_IMAGE}
-    container_name: scenario-b-pushgateway
+    container_name: p1-scenario-b-pushgateway
     restart: unless-stopped
     networks:
       obs: { ipv4_address: 10.20.7.31, interface_name: obs }
 
   ue-probe:
     image: ${BLACKBOX_IMAGE}
-    container_name: scenario-b-ue-probe
+    container_name: p1-scenario-b-ue-probe
     restart: unless-stopped
     network_mode: "service:ue"
     depends_on: [ue]
@@ -285,7 +285,7 @@ services:
 
   ue-node:
     image: ${NODE_EXPORTER_IMAGE}
-    container_name: scenario-b-ue-node
+    container_name: p1-scenario-b-ue-node
     restart: unless-stopped
     network_mode: "service:ue"
     depends_on: [ue]
@@ -298,7 +298,7 @@ services:
 
   upf-node:
     image: ${NODE_EXPORTER_IMAGE}
-    container_name: scenario-b-upf-node
+    container_name: p1-scenario-b-upf-node
     restart: unless-stopped
     network_mode: "service:upf"
     depends_on: [upf]
@@ -311,7 +311,7 @@ services:
 
   gnb-node:
     image: ${NODE_EXPORTER_IMAGE}
-    container_name: scenario-b-gnb-node
+    container_name: p1-scenario-b-gnb-node
     restart: unless-stopped
     network_mode: "service:gnb"
     depends_on: [gnb]
@@ -326,7 +326,7 @@ services:
 # n6 is not internal: Docker would drop the UE addresses (10.45.x) carried on it without NAT.
 networks:
   ran:
-    name: scenario-b-ran
+    name: p1-scenario-b-ran
     internal: true
     driver_opts:
       com.docker.network.bridge.name: br-ran
@@ -334,7 +334,7 @@ networks:
       config:
         - subnet: 10.20.1.0/24
   n2:
-    name: scenario-b-n2
+    name: p1-scenario-b-n2
     internal: true
     driver_opts:
       com.docker.network.bridge.name: br-n2
@@ -342,7 +342,7 @@ networks:
       config:
         - subnet: 10.20.2.0/24
   n3:
-    name: scenario-b-n3
+    name: p1-scenario-b-n3
     internal: true
     driver_opts:
       com.docker.network.bridge.name: br-n3
@@ -350,7 +350,7 @@ networks:
       config:
         - subnet: 10.20.3.0/24
   sbi:
-    name: scenario-b-sbi
+    name: p1-scenario-b-sbi
     internal: true
     driver_opts:
       com.docker.network.bridge.name: br-sbi
@@ -358,7 +358,7 @@ networks:
       config:
         - subnet: 10.20.4.0/24
   n4:
-    name: scenario-b-n4
+    name: p1-scenario-b-n4
     internal: true
     driver_opts:
       com.docker.network.bridge.name: br-n4
@@ -366,7 +366,7 @@ networks:
       config:
         - subnet: 10.20.5.0/24
   n6:
-    name: scenario-b-n6
+    name: p1-scenario-b-n6
     driver_opts:
       com.docker.network.bridge.name: br-n6
     ipam:
@@ -374,7 +374,7 @@ networks:
         - subnet: 10.20.6.0/24
 
   obs:
-    name: scenario-b-obs
+    name: p1-scenario-b-obs
     driver_opts:
       com.docker.network.bridge.name: br-obs
     ipam:

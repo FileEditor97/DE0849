@@ -8,8 +8,8 @@
       "pluginName": "Prometheus"
     }
   ],
-  "title": "DE0849 Scenario B - 5G lab",
-  "uid": "de0849-scenario-b",
+  "title": "DE0849 P1 Scenario B - 5G lab",
+  "uid": "de0849-p1-scenario-b",
   "schemaVersion": 39,
   "tags": [
     "de0849"
@@ -462,7 +462,7 @@
     {
       "title": "Topology dashboard",
       "type": "link",
-      "url": "/d/de0849-scenario-b-topo",
+      "url": "/d/de0849-p1-scenario-b-topo",
       "icon": "dashboard",
       "keepTime": true,
       "targetBlank": false

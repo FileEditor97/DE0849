@@ -36,7 +36,7 @@ run docker network inspect dn-net --format \
   'subnet={{range .IPAM.Config}}{{.Subnet}} gw={{.Gateway}}{{end}} opts={{json .Options}}{{"\n"}}{{range .Containers}}{{.Name}} {{.IPv4Address}}{{"\n"}}{{end}}'
 
 sec "Listening sockets inside containers"
-for c in first-scenario-a-nginx first-scenario-a-iperf3; do
+for c in p1-scenario-a-nginx p1-scenario-a-iperf3; do
   pid=$(docker inspect -f '{{.State.Pid}}' "$c")
   echo "# $c (pid $pid)"
   run nsenter -t "$pid" -n ss -ltn
@@ -56,6 +56,6 @@ sec "Docker routing stats"
 run iptables -nvL DOCKER-USER
 
 sec "Server-side proof (client IP should be 10.0.1.10, i.e. no NAT)"
-run docker logs --tail 3 first-scenario-a-nginx
+run docker logs --tail 3 p1-scenario-a-nginx
 
 echo "Saved to $OUT"

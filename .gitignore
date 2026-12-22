@@ -36,3 +36,10 @@ out/
 # Custom
 results/
 _*
+
+# Python package files must not be caught by _*
+!__init__.py
+__pycache__/
+# Project 2 secrets
+project-2/**/.env
+project-2/**/secrets/

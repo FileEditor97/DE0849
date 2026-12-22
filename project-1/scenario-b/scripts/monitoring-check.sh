@@ -15,7 +15,7 @@ query() { echo "# $1"; curl -sS -m 5 -G "$PROM/api/v1/query" --data-urlencode "q
 
 sec "Host"
 date -u; hostname -I
-docker ps -a --filter name=scenario-b- --format 'table {{.Names}}\t{{.Status}}'
+docker ps -a --filter name=p1-scenario-b- --format 'table {{.Names}}\t{{.Status}}'
 
 sec "Prometheus targets and probes"
 query 'up'
@@ -31,19 +31,19 @@ query 'node_network_receive_bytes_total{node="upf"}'
 for p in "amf 10.20.4.12" "smf 10.20.4.13" "pcf 10.20.4.17" "upf 10.20.5.14"; do
   read -r nf ip <<<"$p"
   sec "Open5GS metrics: $nf"
-  docker exec "scenario-b-$nf" curl -sS -m 5 "http://$ip:9090/metrics" | grep -vE '^(#|process_)'
+  docker exec "p1-scenario-b-$nf" curl -sS -m 5 "http://$ip:9090/metrics" | grep -vE '^(#|process_)'
 done
 
 sec "Sidecar logs"
 for c in ue-probe ue-node gnb-node upf-node prometheus; do
-  echo "--- $c"; docker logs --tail 8 "scenario-b-$c" 2>&1
+  echo "--- $c"; docker logs --tail 8 "p1-scenario-b-$c" 2>&1
 done
 
 if [[ ${1:-} == restart ]]; then
   sec "Recovery after a UE restart"
-  docker restart scenario-b-ue >/dev/null
+  docker restart p1-scenario-b-ue >/dev/null
   echo "UE restarted, waiting 60 s"; sleep 60
-  docker ps -a --filter name=scenario-b-ue --format 'table {{.Names}}\t{{.Status}}'
+  docker ps -a --filter name=p1-scenario-b-ue --format 'table {{.Names}}\t{{.Status}}'
   query 'up{job=~"node|blackbox.*"}'
   query 'probe_success'
 fi

@@ -10,8 +10,8 @@ cd "$(dirname "$0")/.."
 
 APP=10.0.4.10
 PERF=10.0.4.20
-NGINX=first-scenario-a-nginx
-IPERF=first-scenario-a-iperf3
+NGINX=p1-scenario-a-nginx
+IPERF=p1-scenario-a-iperf3
 ue()  { ip netns exec ue "$@"; }
 say() { echo "[$(date -u +%H:%M:%S)] $*"; }
 

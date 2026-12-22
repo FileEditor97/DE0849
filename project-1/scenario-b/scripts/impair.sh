@@ -13,7 +13,7 @@ LOSS_PCT=${LOSS_PCT:-1}
 RATE_MBIT=${RATE_MBIT:-20}
 PUSH=${PUSH:-http://10.20.7.31:9091/metrics/job/lab}
 
-pid_of() { docker inspect -f '{{.State.Pid}}' "scenario-b-$1"; }
+pid_of() { docker inspect -f '{{.State.Pid}}' "p1-scenario-b-$1"; }
 # location -> container (the interface inside it has the same name as the location)
 ctr_of() { case $1 in n3) echo gnb;; n6) echo upf;; *) return 1;; esac; }
 tc_in()  { local loc=$1; shift; nsenter -t "$(pid_of "$(ctr_of "$loc")")" -n tc "$@"; }

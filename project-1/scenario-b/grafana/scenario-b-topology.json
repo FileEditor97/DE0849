@@ -9,7 +9,7 @@
     }
   ],
   "title": "DE0849 Scenario B - topology and data plane",
-  "uid": "de0849-scenario-b-topo",
+  "uid": "de0849-p1-scenario-b-topo",
   "schemaVersion": 41,
   "tags": [
     "de0849"
@@ -24,7 +24,7 @@
     {
       "title": "Measurements dashboard",
       "type": "link",
-      "url": "/d/de0849-scenario-b",
+      "url": "/d/de0849-p1-scenario-b",
       "icon": "dashboard",
       "keepTime": true,
       "targetBlank": false

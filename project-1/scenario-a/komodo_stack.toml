@@ -1,6 +1,6 @@
 # Komodo Stack for Scenario A (Resource Sync, or copy the values into the UI)
 [[stack]]
-name = "first-scenario-a"
+name = "p1-scenario-a"
 description = "Docker internal traffic routing"
 
 [stack.config]
