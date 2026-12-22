@@ -35,6 +35,15 @@ pipeline {
         stage('2C Stop packet capture') {
             steps { sh 'python3 "$STAGES" capture-stop' }
         }
+        stage('2C Validate PCAP') {
+            steps { sh 'python3 "$STAGES" pcap-validate' }
+        }
+        stage('2C Suricata offline analysis') {
+            steps { sh 'python3 "$STAGES" suricata' }
+        }
+        stage('2C-Adv Traffic analytics') {
+            steps { sh 'python3 "$STAGES" traffic-analytics' }
+        }
     }
     post {
         always {

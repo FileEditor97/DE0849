@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Project 2, Scenario B, Phase 2B - application security stages. Runs inside the Jenkins container.
+"""Project 2, Scenario B, Phases 2B and 2C - security stages. Runs inside the Jenkins container.
 
 Usage: stages.py zap-baseline | selenium | capture-start | sqli-request | zap-sqli | capture-stop
+       stages.py pcap-validate | suricata | traffic-analytics
 
 Each stage works in the evidence directory of the run Preflight just passed, and writes
 <stage>.json there (result, commands, exit codes, times).
 """
-import base64, json, os, secrets, shutil, subprocess, sys, time, urllib.error, urllib.request
+import base64, csv, hashlib, json, os, secrets, statistics, subprocess, sys, time, urllib.error, urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -15,6 +16,7 @@ SELF = "p2-scenario-b-jenkins"
 TARGET = "http://10.20.10.20:3000"
 GRID = "http://10.20.10.30:4444"
 SQLI_PATH = "/rest/products/search?q=%27%28"
+SID = 1000001
 M = json.loads((ROOT / "release-manifest.json").read_text())
 IMG = {**M["images"], **M["built_images"]}
 
@@ -202,8 +204,143 @@ def capture_stop():
             "http_requests": sum(u.startswith("/") for u in uris.splitlines())}
 
 
+def capture_job(*args):
+    """Run a tool from the capture image on the evidence files; return its standard output only."""
+    cmd = ("docker", "run", "--rm", "--volumes-from", SELF, IMG["capture"]) + args
+    p = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
+    commands.append({"command": " ".join(cmd), "exit_code": p.returncode})
+    need(p.returncode == 0, f"{args[0]} exit {p.returncode}: {p.stderr.strip()[-500:]}")
+    return p.stdout
+
+
+def packets():
+    fields = ["frame.time_epoch", "tcp.stream", "ip.src", "tcp.srcport", "ip.dst", "tcp.dstport", "frame.len",
+              "http.request.method", "http.request.uri", "http.response.code"]
+    out = capture_job("tshark", "-r", str(PCAP), "-d", "tcp.port==3000,http", "-T", "fields",
+                      *[a for f in fields for a in ("-e", f)])
+    rows = [dict(zip(fields, line.split("\t"))) for line in out.splitlines()]
+    return [r for r in rows if r["tcp.stream"]]
+
+
+def pcap_validate():
+    stage = lambda n: json.loads((EVIDENCE / f"stage-{n}.json").read_text())
+    start, stop = stage("capture-start"), stage("capture-stop")
+    need(start["run_id"] == stop["run_id"] == RUN_ID, "capture stages belong to another run")
+    need(PCAP.is_file() and PCAP.stat().st_size, "capture file is missing or empty")
+    epoch = lambda s: datetime.fromisoformat(s).timestamp()
+    rows = packets()
+    need(rows, "no TCP packets in the capture")
+    first, last = float(rows[0]["frame.time_epoch"]), float(rows[-1]["frame.time_epoch"])
+    # stage times are whole seconds, hence the one second of slack
+    need(epoch(start["started"]) - 1 <= first and last <= epoch(stop["finished"]) + 1,
+         "packets fall outside this run's capture window")
+    hits = [r for r in rows if r["http.request.uri"] == SQLI_PATH and r["ip.dst"] == "10.20.10.20"
+            and r["tcp.dstport"] == "3000" and r["http.request.method"] == "GET"]
+    need(hits, "the expected request to 10.20.10.20:3000 is not in the capture")
+    lines = ["time_epoch\tsource\tsource_port\tdestination\tmethod\turi"]
+    lines += ["\t".join(r[f] for f in ("frame.time_epoch", "ip.src", "tcp.srcport", "ip.dst",
+                                      "http.request.method", "http.request.uri")) for r in hits]
+    (EVIDENCE / "tshark-verification.txt").write_text("\n".join(lines) + "\n")
+    return {"file": PCAP.name, "sha256": hashlib.sha256(PCAP.read_bytes()).hexdigest(),
+            "bytes": PCAP.stat().st_size, "tcp_packets": len(rows), "first_packet": first, "last_packet": last,
+            "expected_request_count": len(hits), "source_ports": [int(r["tcp.srcport"]) for r in hits]}
+
+
+def suricata():
+    rules = ROOT / "security/ids/rules/scenario-b-local.rules"
+    out = EVIDENCE / "suricata"
+    out.mkdir()
+    out.chmod(0o777)
+    (out / rules.name).write_text(rules.read_text())
+    docker("run", "--rm", "--volumes-from", SELF, "--entrypoint", "cp", IMG["suricata"],
+           "/etc/suricata/suricata.yaml", str(out / "suricata.yaml"))
+    # -k none: packets captured on a bridge can carry unfinished (offloaded) checksums
+    docker("run", "--rm", "--volumes-from", SELF, "--network", "none", "--entrypoint", "suricata",
+           IMG["suricata"], "-r", str(PCAP), "-c", "/etc/suricata/suricata.yaml", "-S", str(rules),
+           "-l", str(out), "-k", "none")
+    capture_job("chmod", "-R", "a+rX", str(out))
+    for f in ("eve.json", "fast.log", "stats.log", "suricata.log"):
+        need((out / f).is_file(), f"{f} missing")
+    matched = capture_job("jq", "-c", f"select(.event_type == \"alert\" and .alert.signature_id == {SID})",
+                          str(out / "eve.json"))
+    (out / f"jq-sid-{SID}.jsonl").write_text(matched)
+    alerts = [json.loads(line) for line in matched.splitlines()]
+    need(alerts, f"SID {SID} not found in eve.json - positive control failed")
+    return {"positive_control": "PASS", "sid": SID, "alerts": len(alerts),
+            "signature": alerts[0]["alert"]["signature"],
+            "flows": [{"source": f"{a['src_ip']}:{a['src_port']}", "destination": f"{a['dest_ip']}:{a['dest_port']}",
+                       "time": a["timestamp"]} for a in alerts]}
+
+
+def flow_features(rows, alert_ports):
+    flows = {}
+    for r in rows:
+        flows.setdefault(r["tcp.stream"], []).append(r)
+    table = []
+    for stream, pkts in flows.items():
+        client = next((p for p in pkts if p["tcp.dstport"] == "3000"), pkts[0])
+        up = [p for p in pkts if p["tcp.dstport"] == "3000"]
+        duration = float(pkts[-1]["frame.time_epoch"]) - float(pkts[0]["frame.time_epoch"])
+        total = sum(int(p["frame.len"]) for p in pkts)
+        uris = [p["http.request.uri"] for p in pkts if p["http.request.uri"]]
+        codes = [int(p["http.response.code"]) for p in pkts if p["http.response.code"].isdigit()]
+        table.append({
+            "stream": int(stream), "source": f"{client['ip.src']}:{client['tcp.srcport']}",
+            "packets": len(pkts), "bytes": total, "bytes_to_server": sum(int(p["frame.len"]) for p in up),
+            "duration_s": round(duration, 6), "packets_per_s": round(len(pkts) / max(duration, 0.001), 2),
+            "http_requests": len(uris), "distinct_uris": len(set(uris)),
+            "server_errors": sum(c >= 500 for c in codes), "client_errors": sum(400 <= c < 500 for c in codes),
+            "max_uri_length": max(map(len, uris), default=0),
+            "encoded_quotes": sum(u.lower().count("%27") + u.count("'") for u in uris),
+            "suricata_alert": int(client["tcp.srcport"] in alert_ports),
+        })
+    return table
+
+
+def anomalies(table, threshold=3.5):
+    """Modified z-score (median / MAD, Iglewicz and Hoaglin) of each flow against the other flows."""
+    skip = {"stream", "source", "suricata_alert"}
+    flagged = {}
+    for feature in [k for k in table[0] if k not in skip]:
+        values = [row[feature] for row in table]
+        med = statistics.median(values)
+        dev = [abs(v - med) for v in values]
+        mad = statistics.median(dev)
+        scale = mad / 0.6745 if mad else 1.253314 * statistics.fmean(dev)  # fallback when MAD is 0
+        if not scale:
+            continue  # the feature is constant
+        for row in table:
+            z = (row[feature] - med) / scale
+            if abs(z) > threshold:
+                flagged.setdefault(row["stream"], {})[feature] = round(z, 2)
+    return flagged
+
+
+def traffic_analytics():
+    stage = json.loads((EVIDENCE / "stage-suricata.json").read_text())
+    ports = {f["source"].rsplit(":", 1)[1] for f in stage["result"]["flows"]}
+    table = flow_features(packets(), ports)
+    need(table, "no flows to analyse")
+    with open(EVIDENCE / "traffic-features.csv", "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(table[0]))
+        w.writeheader()
+        w.writerows(table)
+    flagged = anomalies(table)
+    alerted = [r["stream"] for r in table if r["suricata_alert"]]
+    result = {"label": "supplementary and experimental - not a gate condition",
+              "method": "modified z-score per flow feature, |z| > 3.5, baseline = all flows of this capture",
+              "limits": "one short capture of mostly scanner traffic; there is no separate normal baseline",
+              "flows": len(table), "anomalous_flows": len(flagged),
+              "suricata_alerted_streams": alerted,
+              "alerted_and_anomalous": [s for s in alerted if s in flagged],
+              "anomalies": {str(k): v for k, v in sorted(flagged.items())}}
+    (EVIDENCE / "traffic-anomaly.json").write_text(json.dumps(result, indent=2))
+    return {k: v for k, v in result.items() if k != "anomalies"}
+
+
 STAGES = {"zap-baseline": zap_baseline, "selenium": selenium, "capture-start": capture_start,
-          "sqli-request": sqli_request, "zap-sqli": zap_sqli, "capture-stop": capture_stop}
+          "sqli-request": sqli_request, "zap-sqli": zap_sqli, "capture-stop": capture_stop,
+          "pcap-validate": pcap_validate, "suricata": suricata, "traffic-analytics": traffic_analytics}
 
 name = sys.argv[1]
 if name == "capture-stop" and "--if-running" in sys.argv:
