@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Telecom Lab - {% block title %}{% endblock %}</title></head>
+<body>
+<nav>
+  <a href="/">Home</a> | <a href="/search/">Search</a> | <a href="/profile/">Profile</a> |
+  <a href="/feedback/">Feedback</a> | <a href="/api/status/">Status</a>
+  {% if user.is_authenticated %}
+  <form method="post" action="/accounts/logout/" style="display:inline">{% csrf_token %}<button>Log out</button></form>
+  {% else %}| <a href="/accounts/login/">Log in</a>{% endif %}
+</nav>
+{% block content %}{% endblock %}
+</body>
+</html>

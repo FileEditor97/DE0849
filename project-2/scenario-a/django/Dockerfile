@@ -7,6 +7,8 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
+# Admin CSS/JS, served by WhiteNoise. The key only satisfies the settings during the build.
+RUN DJANGO_SECRET_KEY=build-only python manage.py collectstatic --noinput
 # A new named volume copies this ownership, so the non-root user can write the database
 RUN useradd --system --uid 10001 app && mkdir -p /app/data && chown app /app/data
 
