@@ -401,11 +401,11 @@ def correlate():
     out = capture_job("tshark", "-r", str(PCAP), "-d", "tcp.port==3000,http", "-Y", "http.request", "-T", "fields",
                       *[a for f in fields for a in ("-e", f)])
     (EVIDENCE / "http-requests.tsv").write_text("\t".join(fields) + "\n" + out)
-    EVIDENCE.chmod(0o777)
     # the guidebook's correlation container: Python standard library only, no network
-    docker("run", "--rm", "--volumes-from", SELF, "--network", "none", IMG["correlation"], "python",
+    # run as the Jenkins user: what root creates here, the next build could not delete
+    docker("run", "--rm", "--user", f"{os.getuid()}:{os.getgid()}", "--volumes-from", SELF, "--network", "none",
+           IMG["correlation"], "python",
            str(ROOT / "scripts/correlate.py"), str(EVIDENCE))
-    capture_job("chmod", "-R", "a+rX", str(EVIDENCE))
     report = json.loads((EVIDENCE / "security-event-correlation.json").read_text())
     return {"links": {l["id"]: l["holds"] for l in report["links"]}, "artifacts_hashed": len(report["artifacts"])}
 
