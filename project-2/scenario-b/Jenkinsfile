@@ -1,6 +1,10 @@
 // Project 2 Scenario B. Stage order follows the guidebook; later phases are added after Preflight.
 pipeline {
     agent any
+    parameters {
+        choice(name: 'GATE_MODE', choices: ['REPORT_ONLY', 'ENFORCE'],
+               description: 'ENFORCE fails the build on Trivy HIGH/CRITICAL findings')
+    }
     options {
         disableConcurrentBuilds()
         timeout(time: 90, unit: 'MINUTES')
@@ -49,6 +53,12 @@ pipeline {
         }
         stage('2D Syft SBOM') {
             steps { sh 'python3 "$STAGES" sbom' }
+        }
+        stage('2E Evidence correlation') {
+            steps { sh 'python3 "$STAGES" correlate' }
+        }
+        stage('2E Security gate') {
+            steps { sh "GATE_MODE=${params.GATE_MODE} python3 \"\$STAGES\" gate" }
         }
     }
     post {

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Project 2, Scenario B, Phases 2B to 2D - security stages. Runs inside the Jenkins container.
+"""Project 2, Scenario B, Phases 2B to 2E - security stages. Runs inside the Jenkins container.
 
 Usage: stages.py zap-baseline | selenium | capture-start | sqli-request | zap-sqli | capture-stop
-       stages.py pcap-validate | suricata | traffic-analytics | trivy | sbom
+       stages.py pcap-validate | suricata | traffic-analytics | trivy | sbom | correlate | gate
 
 Each stage works in the evidence directory of the run Preflight just passed, and writes
 <stage>.json there (result, commands, exit codes, times).
@@ -395,10 +395,81 @@ def sbom():
     return result
 
 
+def correlate():
+    fields = ["frame.time_epoch", "ip.src", "tcp.srcport", "ip.dst", "tcp.dstport", "http.request.method",
+              "http.request.uri", "http.file_data"]
+    out = capture_job("tshark", "-r", str(PCAP), "-d", "tcp.port==3000,http", "-Y", "http.request", "-T", "fields",
+                      *[a for f in fields for a in ("-e", f)])
+    (EVIDENCE / "http-requests.tsv").write_text("\t".join(fields) + "\n" + out)
+    EVIDENCE.chmod(0o777)
+    # the guidebook's correlation container: Python standard library only, no network
+    docker("run", "--rm", "--volumes-from", SELF, "--network", "none", IMG["correlation"], "python",
+           str(ROOT / "scripts/correlate.py"), str(EVIDENCE))
+    capture_job("chmod", "-R", "a+rX", str(EVIDENCE))
+    report = json.loads((EVIDENCE / "security-event-correlation.json").read_text())
+    return {"links": {l["id"]: l["holds"] for l in report["links"]}, "artifacts_hashed": len(report["artifacts"])}
+
+
+def gate():
+    """Policy decision only: it reads earlier results and never scans anything itself."""
+    mode = os.environ.get("GATE_MODE", "REPORT_ONLY")
+    need(mode in ("REPORT_ONLY", "ENFORCE"), f"unknown GATE_MODE {mode!r}")
+
+    def stage(name):
+        f = EVIDENCE / f"stage-{name}.json"
+        return json.loads(f.read_text()) if f.is_file() else {"status": "MISSING", "result": {}}
+
+    zap_hit = stage("zap-sqli").get("result", {}).get("alert_40018_findings", 0)
+    ids = stage("suricata").get("result", {}).get("alerts", 0)
+    preflight = json.loads((EVIDENCE / "preflight.json").read_text())["status"]
+    required = [
+        ("Preflight", preflight == "PASS", preflight),
+        ("ZAP alert 40018 detected (positive control)", stage("zap-sqli")["status"] == "PASS" and zap_hit >= 1,
+         f"{zap_hit} finding(s)"),
+        (f"Suricata SID {SID} detected (positive control)", stage("suricata")["status"] == "PASS" and ids >= 1,
+         f"{ids} alert(s)"),
+        ("Fresh PCAP validated", stage("pcap-validate")["status"] == "PASS", stage("pcap-validate")["status"]),
+        ("Selenium assertions", stage("selenium")["status"] == "PASS", stage("selenium")["status"]),
+        ("Trivy and SBOM stages ran", stage("trivy")["status"] == stage("sbom")["status"] == "PASS",
+         f"{stage('trivy')['status']} / {stage('sbom')['status']}"),
+    ]
+    findings = {}
+    for target, data in stage("trivy").get("result", {}).items():
+        counts = {s: sum(data[k].get(s, 0) for k in ("vulnerabilities", "misconfigurations", "secrets"))
+                  for s in ("CRITICAL", "HIGH")}
+        findings[target] = counts
+    total = sum(sum(c.values()) for c in findings.values())
+    violated = total > 0
+    failed = [n for n, ok, _ in required if not ok]
+    if mode == "ENFORCE" and violated:
+        failed.append("Trivy HIGH/CRITICAL threshold")
+    decision = "FAIL" if failed else "PASS"
+    result = {"mode": mode, "decision": decision, "failed_conditions": failed,
+              "required": [{"condition": n, "met": ok, "observed": d} for n, ok, d in required],
+              "policy_condition": {"condition": "no Trivy HIGH or CRITICAL finding in any target",
+                                   "violated": violated, "total": total, "by_target": findings,
+                                   "blocks_in_this_mode": mode == "ENFORCE"},
+              "informational": ["ZAP baseline findings", "traffic analytics", "correlation report", "LLM analysis"]}
+    (EVIDENCE / "security-gate.json").write_text(json.dumps(result, indent=2))
+    lines = [f"# Security gate: {decision} ({mode})", "", f"Run `{RUN_ID}`", "",
+             "| Required condition | Met | Observed |", "|---|---|---|"]
+    lines += [f"| {n} | {'yes' if ok else 'NO'} | {d} |" for n, ok, d in required]
+    lines += ["", "| Trivy target | CRITICAL | HIGH |", "|---|---:|---:|"]
+    lines += [f"| {t} | {c['CRITICAL']} | {c['HIGH']} |" for t, c in findings.items()]
+    effect = "blocks the build" if mode == "ENFORCE" else "is recorded, and the build continues"
+    lines += ["", f"A HIGH or CRITICAL finding {effect} in {mode} mode.",
+              "Informational only: " + ", ".join(result["informational"]) + "."]
+    (EVIDENCE / "security-gate.md").write_text("\n".join(lines) + "\n")
+    print("\n".join(lines))
+    need(decision == "PASS", "gate rejected the build: " + "; ".join(failed))
+    return result
+
+
 STAGES = {"zap-baseline": zap_baseline, "selenium": selenium, "capture-start": capture_start,
           "sqli-request": sqli_request, "zap-sqli": zap_sqli, "capture-stop": capture_stop,
           "pcap-validate": pcap_validate, "suricata": suricata, "traffic-analytics": traffic_analytics,
-          "trivy": trivy, "sbom": sbom}
+          "trivy": trivy, "sbom": sbom,
+          "correlate": correlate, "gate": gate}
 
 name = sys.argv[1]
 if name == "capture-stop" and "--if-running" in sys.argv:

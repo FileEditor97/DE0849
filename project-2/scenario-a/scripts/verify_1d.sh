@@ -49,7 +49,7 @@ docker compose build || die "image build failed"
 docker stop p1-scenario-b-nginx >/dev/null 2>&1
 check "gateway and Django become healthy" docker compose up -d --wait --wait-timeout 120
 run docker compose ps
-run docker exec $D pip list --format=freeze --disable-pip-version-check --no-cache-dir
+run docker exec $D python -c 'import importlib.metadata as m; print(*sorted(f"{d.name}=={d.version}" for d in m.distributions()), sep="\n")'
 run docker exec $D python manage.py check --deploy
 
 sec "Laboratory account"

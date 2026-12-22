@@ -32,7 +32,7 @@ check "image builds"                     docker compose build django
 check "container becomes healthy"        docker compose up -d --wait --wait-timeout 120 django
 run docker compose ps
 run docker exec $C python --version
-run docker exec $C pip list --format=freeze --disable-pip-version-check
+run docker exec $C python -c 'import importlib.metadata as m; print(*sorted(f"{d.name}=={d.version}" for d in m.distributions()), sep="\n")'
 
 sec "Application"
 run docker exec $C python manage.py check

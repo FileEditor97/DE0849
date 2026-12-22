@@ -4,7 +4,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /app
 
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# pip is removed afterwards: the app does not need it, and it bundles an old, vulnerable setuptools
+RUN pip install --no-cache-dir -r requirements.txt && pip uninstall -y pip
 
 COPY . .
 # Admin CSS/JS, served by WhiteNoise. The key only satisfies the settings during the build.
