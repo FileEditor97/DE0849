@@ -3,7 +3,7 @@ pipeline {
     agent any
     options {
         disableConcurrentBuilds()
-        timeout(time: 60, unit: 'MINUTES')
+        timeout(time: 90, unit: 'MINUTES')
         timestamps()
     }
     environment {
@@ -43,6 +43,12 @@ pipeline {
         }
         stage('2C-Adv Traffic analytics') {
             steps { sh 'python3 "$STAGES" traffic-analytics' }
+        }
+        stage('2D Trivy scans') {
+            steps { sh 'python3 "$STAGES" trivy' }
+        }
+        stage('2D Syft SBOM') {
+            steps { sh 'python3 "$STAGES" sbom' }
         }
     }
     post {

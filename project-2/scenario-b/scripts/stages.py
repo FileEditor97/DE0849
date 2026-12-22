@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Project 2, Scenario B, Phases 2B and 2C - security stages. Runs inside the Jenkins container.
+"""Project 2, Scenario B, Phases 2B to 2D - security stages. Runs inside the Jenkins container.
 
 Usage: stages.py zap-baseline | selenium | capture-start | sqli-request | zap-sqli | capture-stop
-       stages.py pcap-validate | suricata | traffic-analytics
+       stages.py pcap-validate | suricata | traffic-analytics | trivy | sbom
 
 Each stage works in the evidence directory of the run Preflight just passed, and writes
 <stage>.json there (result, commands, exit codes, times).
@@ -17,6 +17,8 @@ TARGET = "http://10.20.10.20:3000"
 GRID = "http://10.20.10.30:4444"
 SQLI_PATH = "/rest/products/search?q=%27%28"
 SID = 1000001
+# images that are scanned and get an SBOM: what Scenario A deploys, and the Scenario B target
+SCANNED = {"django": "telecom-lab-django:p2", "nginx": "telecom-lab-nginx:p2", "juice-shop": IMG["juice_shop"]}
 M = json.loads((ROOT / "release-manifest.json").read_text())
 IMG = {**M["images"], **M["built_images"]}
 
@@ -339,9 +341,64 @@ def traffic_analytics():
     return {k: v for k, v in result.items() if k != "anomalies"}
 
 
+def image_id(image):
+    return docker("image", "inspect", "-f", "{{.Id}}", image)[1]
+
+
+def trivy():
+    """Scan and report only. Whether findings fail the build is the Security Gate's decision (2E)."""
+    source = ROOT.parent
+    need((source / "scenario-a").is_dir(), "project-2 sources not found - run this stage from the pipeline")
+    out = EVIDENCE / "trivy"
+    out.mkdir()
+    out.chmod(0o777)
+    run = ("run", "--rm", "--volumes-from", SELF, "-v", "p2-trivy-cache:/root/.cache/trivy", IMG["trivy"])
+    skip = ("--skip-dirs", "**/results", "--skip-dirs", "**/_*", "--skip-files", "**/_*")
+    scans = {"filesystem": ("fs", "--scanners", "vuln,secret", "--skip-db-update", *skip, str(source)),
+             "iac-config": ("config", *skip, str(source))}
+    for name, image in SCANNED.items():
+        scans[f"image-{name}"] = ("image", "--scanners", "vuln,secret", "--skip-db-update", image)
+    summary = {}
+    for name, (command, *args) in scans.items():
+        report = out / f"{name}.json"
+        docker(*run, command, "--timeout", "20m", "--quiet", "--format", "json", "--output", str(report),
+               *args, timeout=1500)
+        capture_job("chmod", "a+r", str(report))
+        count = {"target": args[-1], "vulnerabilities": {}, "misconfigurations": {}, "secrets": {}}
+        if command == "image":
+            count["image_id"] = image_id(args[-1])
+        for res in json.loads(report.read_text()).get("Results") or []:
+            for key, field in (("vulnerabilities", "Vulnerabilities"), ("misconfigurations", "Misconfigurations"),
+                               ("secrets", "Secrets")):
+                for item in res.get(field) or []:
+                    count[key][item["Severity"]] = count[key].get(item["Severity"], 0) + 1
+        summary[name] = count
+    (out / "summary.json").write_text(json.dumps(summary, indent=2))
+    return summary
+
+
+def sbom():
+    out = EVIDENCE / "sbom"
+    out.mkdir()
+    out.chmod(0o777)
+    result = {}
+    for name, image in SCANNED.items():
+        report = out / f"{name}.cdx.json"
+        docker("run", "--rm", "--volumes-from", SELF, IMG["syft"], "scan", f"docker:{image}",
+               "-o", f"cyclonedx-json={report}", timeout=1500)
+        capture_job("chmod", "a+r", str(report))
+        bom = json.loads(report.read_text())
+        need(bom.get("bomFormat") == "CycloneDX" and bom.get("components"), f"{report.name} is not a usable SBOM")
+        result[name] = {"image": image, "image_id": image_id(image), "file": report.name,
+                        "spec_version": bom["specVersion"], "components": len(bom["components"]),
+                        "libraries": sum(c.get("type") == "library" for c in bom["components"])}
+    return result
+
+
 STAGES = {"zap-baseline": zap_baseline, "selenium": selenium, "capture-start": capture_start,
           "sqli-request": sqli_request, "zap-sqli": zap_sqli, "capture-stop": capture_stop,
-          "pcap-validate": pcap_validate, "suricata": suricata, "traffic-analytics": traffic_analytics}
+          "pcap-validate": pcap_validate, "suricata": suricata, "traffic-analytics": traffic_analytics,
+          "trivy": trivy, "sbom": sbom}
 
 name = sys.argv[1]
 if name == "capture-stop" and "--if-running" in sys.argv:
