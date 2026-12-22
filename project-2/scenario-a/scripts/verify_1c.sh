@@ -72,8 +72,16 @@ check "HTTPS 200 with certificate validation" has "$resp" 'status=200 verify=0'
 check "response is the Django health JSON"    has "$resp" '"service": "project2-django"'
 sleep 2; kill -INT $TD 2>/dev/null; wait $TD 2>/dev/null
 
-ue curl -s --max-time 10 -o /dev/null $URL; rc=$?
-check "HTTPS is rejected without the lab CA (curl exit 60, got $rc)" test $rc -eq 60
+# Negative test: trust only an unrelated, throwaway CA. (The UE image may have no system CA bundle,
+# so calling curl without --cacert fails for the wrong reason, exit 77.)
+tmp=$(mktemp -d)
+openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=Unrelated CA" \
+  -keyout "$tmp/other.key" -out "$tmp/other.crt" 2>/dev/null
+docker cp "$tmp/other.crt" $UE:/tmp/other-ca.crt >/dev/null
+rm -rf "$tmp"
+ue curl -s --max-time 10 -o /dev/null --cacert /tmp/other-ca.crt $URL; rc=$?
+check "HTTPS is rejected with an unrelated CA (curl exit 60, got $rc)" test $rc -eq 60
+ue rm -f /tmp/other-ca.crt
 
 sec "TLS versions"
 for v in 1.2 1.3; do
