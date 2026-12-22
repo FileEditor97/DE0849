@@ -59,8 +59,13 @@ def zap(name, args, inputs=(), ok=(0,)):
     container = f"p2-{name}-{RUN_ID}"
     out = EVIDENCE / name
     out.mkdir(exist_ok=True)
-    docker("create", "--name", container, "--network", "p2-security", "-v", "/zap/wrk", IMG["zap"], *args)
+    volume = container + "-wrk"
     try:
+        # a new volume belongs to root, but ZAP runs as user zap and writes its reports there
+        docker("run", "--rm", "--user", "root", "--network", "none", "-v", f"{volume}:/zap/wrk",
+               IMG["zap"], "chown", "zap:zap", "/zap/wrk")
+        docker("create", "--name", container, "--network", "p2-security", "-v", f"{volume}:/zap/wrk",
+               IMG["zap"], *args)
         for f in inputs:
             docker("cp", str(f), f"{container}:/zap/wrk/{f.name}")
         code, log = docker("start", "-a", container, ok=tuple(range(256)), timeout=1800)
@@ -70,7 +75,8 @@ def zap(name, args, inputs=(), ok=(0,)):
         need(code in ok, f"ZAP exit code {code}")
         return code, out
     finally:
-        subprocess.run(["docker", "rm", "-f", "-v", container], capture_output=True)
+        subprocess.run(["docker", "rm", "-f", container], capture_output=True)
+        subprocess.run(["docker", "volume", "rm", "-f", volume], capture_output=True)
 
 
 def zap_baseline():
