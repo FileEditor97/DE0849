@@ -35,6 +35,7 @@ out/
 
 # Custom
 results/
+verify/
 _*
 
 # Python package files must not be caught by _*
