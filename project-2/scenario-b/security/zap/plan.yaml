@@ -1,0 +1,28 @@
+# Targeted SQL injection positive control (rule 40018) against the lab Juice Shop only
+env:
+  contexts:
+    - name: juice
+      urls: ["http://10.20.10.20:3000"]
+  parameters:
+    failOnError: true
+    progressToStdout: true
+jobs:
+  - type: spider
+    parameters: { context: juice, maxDuration: 1 }
+  - type: requestor
+    requests:
+      - url: "http://10.20.10.20:3000/rest/user/login"
+        method: POST
+        headers: ["Content-Type:application/json"]
+        data: '{"email":"test@example.com","password":"test"}'
+  - type: activeScan-policy
+    parameters: { name: sqli-only }
+    policyDefinition:
+      defaultStrength: medium
+      defaultThreshold: "off"
+      rules:
+        - { id: 40018, strength: high, threshold: low }
+  - type: activeScan
+    parameters: { context: juice, policy: sqli-only, maxScanDurationInMins: 5 }
+  - type: report
+    parameters: { template: traditional-json, reportDir: /zap/wrk, reportFile: zap-sqli.json }

@@ -1,0 +1,1 @@
+alert http any any -> any 3000 (msg:"LOCAL Scenario B SQLi test - encoded quote/parenthesis in product search"; flow:established,to_server; http.uri.raw; content:"/rest/products/search?q=%27%28"; nocase; sid:1000001; rev:1;)

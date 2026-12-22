@@ -1,0 +1,24 @@
+// Project 2 Scenario B. Stage order follows the guidebook; later phases are added after Preflight.
+pipeline {
+    agent any
+    options {
+        disableConcurrentBuilds()
+        timestamps()
+    }
+    environment {
+        EVIDENCE_ROOT = "${WORKSPACE}/evidence"
+    }
+    stages {
+        stage('2A Preflight') {
+            steps {
+                sh 'rm -rf "$EVIDENCE_ROOT"' // nothing from an earlier build can be mistaken for this one
+                sh 'python3 project-2/scenario-b/scripts/preflight.py'
+            }
+        }
+    }
+    post {
+        always {
+            archiveArtifacts artifacts: 'evidence/**', allowEmptyArchive: true
+        }
+    }
+}

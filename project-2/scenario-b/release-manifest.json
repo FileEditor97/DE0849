@@ -1,0 +1,35 @@
+{
+  "release": "p2-scenario-b-1",
+  "date": "2026-12-22",
+  "images": {
+    "juice_shop": "bkimminich/juice-shop:v20.2.0",
+    "selenium": "selenium/standalone-chromium:4.55.0-20261212",
+    "zap": "zaproxy/zap-stable:2.17.1",
+    "suricata": "jasonish/suricata:8.0.9",
+    "trivy": "aquasec/trivy:0.77.0",
+    "syft": "anchore/syft:v1.58.0",
+    "correlation": "python:3.15.3-slim-trixie"
+  },
+  "built_images": {
+    "jenkins": "telecom-lab-jenkins:p2",
+    "capture": "telecom-lab-capture:p2"
+  },
+  "base_images": {
+    "jenkins": "jenkins/jenkins:2.580.3-lts-jdk21",
+    "docker_cli": "docker:29.10.2-cli",
+    "capture": "debian:trixie-20261218-slim"
+  },
+  "jenkins_plugins": {
+    "git": "5.11.1",
+    "docker-workflow": "711.v9a_769b_0e1007",
+    "credentials-binding": "728.v902a_273b_8947",
+    "timestamper": "1042.v7996c05c9c96",
+    "htmlpublisher": "429",
+    "workflow-aggregator": "608.v67378e9d3db_1"
+  },
+  "packages": {
+    "tshark": "4.4.",
+    "tcpdump": "4.99.5",
+    "jq": "1.7"
+  }
+}

@@ -1,0 +1,62 @@
+# Project 2 - Scenario B - security testing environment. Start with scripts/up.sh, which writes .env
+# from release-manifest.json. Scan jobs (ZAP, Suricata, Trivy, Syft, capture) are started on demand.
+name: p2-scenario-b
+
+services:
+  jenkins:
+    build:
+      context: .
+      dockerfile: jenkins/Dockerfile
+      args: { JENKINS_BASE: "${JENKINS_BASE}", DOCKER_CLI: "${DOCKER_CLI}" }
+    image: ${JENKINS_IMAGE}
+    container_name: p2-scenario-b-jenkins
+    restart: unless-stopped
+    # Access to the Docker socket is root on this host: keep the Jenkins account strong
+    group_add: [ "${DOCKER_GID}" ]
+    ports: [ "8080:8080" ]
+    volumes:
+      - jenkins-home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./:/opt/scenario-b:ro
+      - ../scenario-a/results:/opt/baseline:ro
+    networks:
+      default:
+      security: { ipv4_address: 10.20.10.10 }
+
+  juice-shop: # deliberately vulnerable: internal network only, no published ports
+    image: ${JUICE_SHOP_IMAGE}
+    container_name: p2-scenario-b-juice-shop
+    restart: unless-stopped
+    networks:
+      security: { ipv4_address: 10.20.10.20 }
+
+  selenium:
+    image: ${SELENIUM_IMAGE}
+    container_name: p2-scenario-b-selenium
+    restart: unless-stopped
+    shm_size: 2g
+    networks:
+      security: { ipv4_address: 10.20.10.30 }
+
+  capture: # build only; run as a job
+    build:
+      context: capture
+      args: { CAPTURE_BASE: "${CAPTURE_BASE}" }
+    image: ${CAPTURE_IMAGE}
+    profiles: [ jobs ]
+
+networks:
+  default:
+    name: p2-ci
+  security:
+    name: p2-security
+    internal: true
+    driver_opts:
+      com.docker.network.bridge.name: br-sec
+    ipam:
+      config:
+        - subnet: 10.20.10.0/24
+
+volumes:
+  jenkins-home:
+    name: p2-jenkins-home
