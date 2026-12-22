@@ -28,8 +28,8 @@ fi
 
 sec "Build and start"
 run date -u
-check "image builds"                     docker compose build
-check "container becomes healthy"        docker compose up -d --wait --wait-timeout 120
+check "image builds"                     docker compose build django
+check "container becomes healthy"        docker compose up -d --wait --wait-timeout 120 django
 run docker compose ps
 run docker exec $C python --version
 run docker exec $C pip list --format=freeze --disable-pip-version-check
@@ -39,7 +39,7 @@ run docker exec $C python manage.py check
 check "manage.py check"                  docker exec $C python manage.py check
 # request from a second container on app-net, as nginx will do in 1C
 probe='import urllib.request as u; r=u.urlopen("http://10.20.8.20:8000/health/", timeout=5); print(r.status, r.read().decode())'
-resp=$(docker run --rm --network p2-app telecom-lab-django:0.1 python -c "$probe" 2>&1)
+resp=$(docker run --rm --network p2-app telecom-lab-django:p2 python -c "$probe" 2>&1)
 echo "$resp"
 want='200 {"service": "project2-django", "status": "ok", "project": "Telecommunication Security"}'
 check "/health/ returns 200 and the expected JSON" test "$resp" = "$want"
@@ -56,7 +56,7 @@ run docker volume inspect -f '{{.Name}} {{.Mountpoint}}' p2-scenario-a_django-da
 db "CREATE TABLE verify_marker (ts TEXT)"
 db "INSERT INTO verify_marker VALUES ('$TS')"
 before=$(docker inspect -f '{{.Id}}' $C)
-check "container recreated and healthy"  docker compose up -d --wait --wait-timeout 120 --force-recreate
+check "container recreated and healthy"  docker compose up -d --wait --wait-timeout 120 --force-recreate django
 check "it is a new container"            test "$before" != "$(docker inspect -f '{{.Id}}' $C)"
 row=$(db "SELECT ts FROM verify_marker")
 echo "marker after recreation: $row"

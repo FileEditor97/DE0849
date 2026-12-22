@@ -5,7 +5,7 @@ name: p2-scenario-a
 services:
   django:
     build: ./django
-    image: telecom-lab-django:0.1
+    image: telecom-lab-django:p2
     container_name: p2-scenario-a-django # guidebook calls it scenario-b-django
     restart: unless-stopped
     environment:
@@ -23,7 +23,34 @@ services:
     networks:
       app: { ipv4_address: 10.20.8.20, interface_name: app }
 
+  # TLS gateway. Takes over 10.20.6.20 from Project 1's nginx, which must be stopped first
+  # (scripts/verify_1c.sh does that).
+  nginx:
+    build: ./nginx
+    image: telecom-lab-nginx:p2
+    container_name: p2-scenario-a-nginx # guidebook calls it scenario-b-nginx
+    restart: unless-stopped
+    cap_add: [NET_ADMIN]
+    volumes:
+      - ./secrets/tls/server.crt:/etc/nginx/tls/server.crt:ro
+      - ./secrets/tls/server.key:/etc/nginx/tls/server.key:ro
+    depends_on:
+      django: { condition: service_healthy }
+    healthcheck:
+      # liveness only; certificate validation is proven from the UE
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "--no-check-certificate", "https://127.0.0.1/health/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      dn: { ipv4_address: 10.20.6.20, interface_name: n6 }
+      app: { ipv4_address: 10.20.8.10, interface_name: app }
+
 networks:
+  # Project 1's N6 data network; the p1-scenario-b stack must be running
+  dn:
+    name: p1-scenario-b-n6
+    external: true
   app:
     name: p2-app
     internal: true
