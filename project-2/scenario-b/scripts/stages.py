@@ -17,10 +17,10 @@ TARGET = "http://10.20.10.20:3000"
 GRID = "http://10.20.10.30:4444"
 SQLI_PATH = "/rest/products/search?q=%27%28"
 SID = 1000001
-# images that are scanned and get an SBOM: what Scenario A deploys, and the Scenario B target
-SCANNED = {"django": "telecom-lab-django:p2", "nginx": "telecom-lab-nginx:p2", "juice-shop": IMG["juice_shop"]}
 M = json.loads((ROOT / "release-manifest.json").read_text())
 IMG = {**M["images"], **M["built_images"]}
+# images that are scanned and get an SBOM: what Scenario A deploys, and the Scenario B target
+SCANNED = {"django": "telecom-lab-django:p2", "nginx": "telecom-lab-nginx:p2", "juice-shop": IMG["juice_shop"]}
 
 EVIDENCE_ROOT = Path(os.environ.get("EVIDENCE_ROOT", "/var/jenkins_home/evidence")).resolve()
 RUN_ID = (EVIDENCE_ROOT / "latest-run-id").read_text().strip()
